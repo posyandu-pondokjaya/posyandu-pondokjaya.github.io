@@ -1,4 +1,4 @@
-const CACHE_NAME = 'posyandu-pondokjaya-v22';
+const CACHE_NAME = 'posyandu-pondokjaya-v23';
 const ASSETS = ['./', './index.html', './manifest.json'];
 
 
