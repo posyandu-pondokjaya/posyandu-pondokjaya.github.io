@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <meta charset="UTF-8">
   <title>Aplikasi Posyandu Online - Kel. Pondok Jaya</title>
 <link rel="manifest" href="manifest.json">
@@ -56,10 +57,26 @@
     .modal-box { background: #fff; border-radius: 14px; padding: 22px; width: 100%; max-width: 480px; max-height: 90vh; overflow-y: auto; }
         #loading { position: fixed; inset: 0; background: rgba(15,23,42,0.6); color: #fff; display: none; align-items: center; justify-content: center; font-weight: 700; font-size: 15px; z-index: 9999; }
     @media print { .no-print, .sidebar, .topbar { display: none !important; } .main { padding: 0; } }
-        .modal-box label { display: block !important; font-size: 12px; font-weight: 700; color: #334155; margin: 8px 0 4px; }
-    .modal-box input, .modal-box select, .modal-box textarea { display: block !important; width: 100% !important; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 13px; margin-bottom: 6px; background: #fff; }
+           .modal-bg label { display: block !important; font-size: 12px; font-weight: 700; color: #334155; margin: 8px 0 4px; text-align: left; }
+    .modal-bg input, .modal-bg select, .modal-bg textarea { display: block !important; width: 100% !important; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 13px; margin-bottom: 6px; background: #fff; }
+    .modal-bg > div { background: #fff; border-radius: 14px; padding: 22px; width: 100%; max-width: 520px; max-height: 90vh; overflow-y: auto; }
     .grid-2, .form-grid, .row-2 { display: grid !important; grid-template-columns: 1fr 1fr; gap: 12px; }
-    @media (max-width: 600px) { .grid-2, .form-grid, .row-2 { grid-template-columns: 1fr; } }
+    @media (max-width: 768px) {
+      #loginBox { flex-direction: column !important; overflow-y: auto !important; }
+      .login-left { padding: 24px 20px !important; flex: none !important; }
+      .login-left h1 { font-size: 26px !important; }
+      .login-right { padding: 18px 14px !important; flex: none !important; }
+      .login-card-modern { padding: 24px 18px !important; }
+      .layout { flex-direction: column !important; }
+      .sidebar { width: 100% !important; padding: 12px !important; flex-direction: row !important; flex-wrap: wrap !important; gap: 6px !important; align-items: center !important; }
+      .brand { width: 100% !important; margin-bottom: 6px !important; padding-bottom: 8px !important; }
+      .menu-item { width: auto !important; padding: 7px 10px !important; font-size: 12px !important; background: #1e293b !important; margin: 0 !important; }
+      .menu-item.active { background: linear-gradient(90deg, #0d9488, #0284c7) !important; }
+      .main, .content { padding: 12px !important; }
+      .grid-4, .grid-2, .form-grid, .row-2 { grid-template-columns: 1fr !important; gap: 10px !important; }
+      .stat-card { padding: 12px !important; }
+      .stat-card h2 { font-size: 22px !important; }
+    }
 
 
   </style>
