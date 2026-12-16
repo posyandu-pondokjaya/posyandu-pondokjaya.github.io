@@ -77,6 +77,12 @@
       .stat-card { padding: 12px !important; }
       .stat-card h2 { font-size: 22px !important; }
     }
+    .marquee-box { width: 100%; overflow: hidden; background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.28); border-radius: 10px; padding: 9px 0; margin-bottom: 16px; white-space: nowrap; }
+    .marquee-text { display: inline-block; padding-left: 100%; font-size: 16px; font-weight: 800; letter-spacing: 0.6px; color: #fde047; text-shadow: 0 2px 6px rgba(0,0,0,0.3); animation: jalanTeks 14s linear infinite; }
+    @keyframes jalanTeks { 0% { transform: translateX(0); } 100% { transform: translateX(-100%); } }
+    .clock-box { display: inline-flex; align-items: center; gap: 10px; background: rgba(15,23,42,0.32); border: 1px solid rgba(255,255,255,0.22); padding: 8px 16px; border-radius: 12px; margin-bottom: 18px; backdrop-filter: blur(4px); }
+    .clock-time { font-size: 20px; font-weight: 800; font-family: 'Courier New', monospace; color: #fff; letter-spacing: 1px; }
+    .clock-date { font-size: 11.5px; color: rgba(255,255,255,0.88); font-weight: 600; }
 
 
   </style>
@@ -93,14 +99,25 @@
         POSYANDU<br>KELURAHAN<br>PONDOK JAYA
       </div>
     </div>
-    <div style="z-index:1; margin: 36px 0;">
-      <h1 style="font-size:38px; font-weight:800; margin-bottom:8px; letter-spacing:-0.5px;">Selamat Datang</h1>
-      <p style="font-size:19px; color:rgba(255,255,255,0.92); margin-bottom:22px;">Silakan masuk ke akun Anda</p>
-      <p style="font-size:13.5px; color:rgba(255,255,255,0.82); line-height:1.6;">
+       <div style="z-index:1; margin: 24px 0;">
+      <div class="clock-box">
+        <span style="font-size:18px;">&#128339;</span>
+        <div>
+          <div id="jamDigital" class="clock-time">00:00:00 WIB</div>
+          <div id="tglDigital" class="clock-date">Memuat tanggal...</div>
+        </div>
+      </div>
+
+      <div class="marquee-box">
+        <div id="teksBerjalan" class="marquee-text">SELAMAT DATANG DI PELAYANAN POSYANDU KELURAHAN PONDOK JAYA</div>
+      </div>
+
+      <p style="font-size:17px; color:rgba(255,255,255,0.94); margin-bottom:14px;">Silakan masuk ke akun Anda</p>
+      <p style="font-size:13px; color:rgba(255,255,255,0.82); line-height:1.6;">
         Aplikasi Layanan Posyandu Terintegrasi<br>Kelurahan Pondok Jaya
       </p>
     </div>
-    <div style="font-size:12px; color:rgba(255,255,255,0.75); z-index:1;">
+
       Kota Depok &bull; Kelurahan Pondok Jaya
     </div>
   </div>
@@ -1294,6 +1311,51 @@ function keluarAplikasi() {
     }
   });
 
+  const daftarRwPosyandu = {
+    'belimbing': 'POSYANDU BELIMBING RW 006',
+    'melati': 'POSYANDU MELATI RW 001',
+    'mawar': 'POSYANDU MAWAR RW 002',
+    'anggrek': 'POSYANDU ANGGREK RW 003',
+    'kenanga': 'POSYANDU KENANGA RW 004',
+    'dahlia': 'POSYANDU DAHLIA RW 005',
+    'flamboyan': 'POSYANDU FLAMBOYAN RW 007',
+    'teratai': 'POSYANDU TERATAI RW 008',
+    'cempaka': 'POSYANDU CEMPAKA RW 009',
+    'bougenville': 'POSYANDU BOUGENVILLE RW 010',
+    'tulip': 'POSYANDU TULIP RW 011',
+    'sakura': 'POSYANDU SAKURA RW 012',
+    'matahari': 'POSYANDU MATAHARI RW 013'
+  };
+
+  function updateSambutanLogin() {
+    var inp = document.getElementById('uName');
+    var elTeks = document.getElementById('teksBerjalan');
+    if (!inp || !elTeks) return;
+    var u = inp.value.trim().toLowerCase();
+    var pos = (typeof db !== 'undefined' && db.posyandu) ? db.posyandu.find(p => p.nama.toLowerCase() === u || p.id.toLowerCase() === u) : null;
+    if (pos) {
+      elTeks.innerText = 'SELAMAT DATANG DI PELAYANAN POSYANDU ' + pos.nama.toUpperCase() + ' RW ' + pos.rw;
+    } else if (daftarRwPosyandu[u]) {
+      elTeks.innerText = 'SELAMAT DATANG DI PELAYANAN ' + daftarRwPosyandu[u];
+    } else if (u && u !== 'admin') {
+      elTeks.innerText = 'SELAMAT DATANG DI PELAYANAN POSYANDU ' + u.toUpperCase();
+    } else {
+      elTeks.innerText = 'SELAMAT DATANG DI PELAYANAN POSYANDU KELURAHAN PONDOK JAYA';
+    }
+  }
+
+  document.getElementById('uName').addEventListener('input', updateSambutanLogin);
+  setTimeout(updateSambutanLogin, 400);
+
+  setInterval(function() {
+    var skrg = new Date();
+    var jam = String(skrg.getHours()).padStart(2, '0') + ':' + String(skrg.getMinutes()).padStart(2, '0') + ':' + String(skrg.getSeconds()).padStart(2, '0') + ' WIB';
+    var opsiTgl = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' };
+    var elJam = document.getElementById('jamDigital');
+    var elTgl = document.getElementById('tglDigital');
+    if (elJam) elJam.innerText = jam;
+    if (elTgl) elTgl.innerText = skrg.toLocaleDateString('id-ID', opsiTgl);
+  }, 1000);
 
 </script>
 </body>
