@@ -1361,13 +1361,20 @@ function keluarAplikasi() {
     if (elJam) elJam.innerText = jam;
     if (elTgl) elTgl.innerText = skrg.toLocaleDateString('id-ID', opsiTgl);
   }, 1000);
-  (function rapikanLayarMasuk() {
+    (function rapikanLayarMasuk() {
     var lb = document.getElementById('loginBox');
     var lr = document.querySelector('.login-right');
     var ab = document.getElementById('appBox');
     if (lb && lr && lr.parentElement !== lb) lb.appendChild(lr);
-    if (ab && !localStorage.getItem('sesi_user_posyandu')) ab.style.display = 'none';
+    if (lb && window.innerWidth > 768) {
+      lb.style.setProperty('display', 'flex', 'important');
+      lb.style.setProperty('flex-direction', 'row', 'important');
+    }
+    if (ab && !localStorage.getItem('sesi_user_posyandu')) {
+      ab.style.setProperty('display', 'none', 'important');
+    }
   })();
+
 
 </script>
 </body>
