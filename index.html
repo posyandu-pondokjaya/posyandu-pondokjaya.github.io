@@ -1361,6 +1361,13 @@ function keluarAplikasi() {
     if (elJam) elJam.innerText = jam;
     if (elTgl) elTgl.innerText = skrg.toLocaleDateString('id-ID', opsiTgl);
   }, 1000);
+  (function rapikanLayarMasuk() {
+    var lb = document.getElementById('loginBox');
+    var lr = document.querySelector('.login-right');
+    var ab = document.getElementById('appBox');
+    if (lb && lr && lr.parentElement !== lb) lb.appendChild(lr);
+    if (ab && !localStorage.getItem('sesi_user_posyandu')) ab.style.display = 'none';
+  })();
 
 </script>
 </body>
