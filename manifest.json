@@ -1,0 +1,16 @@
+{
+  "name": "Posyandu Digital - Kel. Pondok Jaya",
+  "short_name": "Posyandu Jaya",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#0d9488",
+  "icons": [
+    {
+      "src": "./logo.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
+

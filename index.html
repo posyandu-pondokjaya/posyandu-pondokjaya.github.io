@@ -1,0 +1,1278 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <title>Aplikasi Posyandu Online - Kel. Pondok Jaya</title>
+<link rel="manifest" href="manifest.json">
+<script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');</script>
+
+  <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Arial, sans-serif; }
+    body { background: #f4f7fa; color: #1e293b; overflow-x: hidden; }
+    .btn { padding: 8px 14px; border: none; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 12px; transition: 0.2s; }
+    .btn-primary { background: linear-gradient(135deg, #0d9488, #0284c7); color: #fff; }
+    .btn-outline { background: #fff; border: 1px solid #cbd5e1; color: #334155; }
+    .card { background: #fff; border-radius: 14px; padding: 18px; border: 1px solid #e2e8f0; box-shadow: 0 2px 6px rgba(15,23,42,0.03); margin-bottom: 18px; overflow-x: auto; max-width: 100%; }
+    
+    /* LAYAR LOGIN SPLIT-SCREEN */
+    #loginBox { display: flex; min-height: 100vh; width: 100%; background: #f8fafc; overflow: hidden; }
+    .login-left { flex: 1.15; background: linear-gradient(135deg, #1d4ed8 0%, #6d28d9 52%, #db2777 100%); color: #fff; padding: 44px 54px; display: flex; flex-direction: column; justify-content: space-between; position: relative; overflow: hidden; }
+    .login-left::before { content: ''; position: absolute; width: 380px; height: 380px; border-radius: 50%; background: rgba(255,255,255,0.08); top: -90px; right: -80px; pointer-events: none; }
+    .login-left::after { content: ''; position: absolute; width: 280px; height: 280px; border-radius: 50%; background: rgba(255,255,255,0.06); bottom: -60px; left: 40px; pointer-events: none; }
+    .login-brand-wrap { display: flex; align-items: center; gap: 16px; z-index: 1; }
+    .login-logo-circle { width: 72px; height: 72px; border-radius: 50%; background: #fff; padding: 6px; box-shadow: 0 8px 20px rgba(0,0,0,0.22); object-fit: contain; }
+    .login-right { flex: 1; display: flex; align-items: center; justify-content: center; padding: 28px; background: #f1f5f9; }
+    .login-card-modern { background: #fff; width: 100%; max-width: 410px; border-radius: 18px; padding: 36px 32px; box-shadow: 0 15px 35px rgba(15,23,42,0.08); border: 1px solid #e2e8f0; }
+    .inp-group { position: relative; margin-top: 6px; margin-bottom: 16px; }
+    .inp-group .ico-left { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); color: #64748b; font-size: 14px; }
+    .inp-group input { width: 100%; padding: 11px 38px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 13px; outline: none; transition: 0.2s; }
+    .inp-group input:focus { border-color: #4f46e5; box-shadow: 0 0 0 3px rgba(79,70,229,0.12); }
+    .btn-eye { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; color: #64748b; font-size: 15px; }
+    .btn-login-grad { width: 100%; padding: 12px; border: none; border-radius: 10px; background: linear-gradient(90deg, #3b82f6, #6d28d9); color: #fff; font-weight: 700; font-size: 14px; letter-spacing: 0.5px; cursor: pointer; box-shadow: 0 6px 18px rgba(109,40,217,0.3); }
+    @media (max-width: 820px) { #loginBox { flex-direction: column; } .login-left { padding: 28px 24px; min-height: auto; } }
+
+        /* DASHBOARD UTAMA */
+    .layout { display: flex; min-height: 100vh; width: 100%; max-width: 100vw; overflow-x: hidden; }
+    .sidebar { width: 220px; background: #0f172a; color: #cbd5e1; padding: 16px 12px; display: flex; flex-direction: column; flex-shrink: 0; }
+    .brand { font-size: 15px; font-weight: 800; color: #fff; padding-bottom: 12px; border-bottom: 1px solid #1e293b; margin-bottom: 12px; display: flex; align-items: center; gap: 10px; }
+    .menu-item { display: block; width: 100%; text-align: left; background: none; border: none; color: #94a3b8; padding: 9px 12px; border-radius: 8px; cursor: pointer; font-size: 13px; margin-bottom: 3px; }
+    .menu-item:hover { background: #1e293b; color: #fff; }
+    .menu-item.active { background: linear-gradient(90deg, #0d9488, #0284c7); color: #fff; font-weight: 600; }
+    .main, .content { flex: 1; min-width: 0; padding: 18px; overflow-y: auto; }
+    .topbar { background: #fff; padding: 12px 16px; border-radius: 12px; border: 1px solid #e2e8f0; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 18px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-bottom: 18px; }
+    .stat-card { background: #fff; padding: 16px; border-radius: 14px; border: 1px solid #e2e8f0; }
+    .stat-card h2 { font-size: 26px; color: #0f172a; margin: 6px 0; }
+    .section { display: none !important; }
+.section.active { display: block !important; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; margin-top: 10px; }
+    th, td { border: 1px solid #e2e8f0; padding: 8px 10px; text-align: left; }
+    th { background: #f8fafc; font-weight: 700; color: #334155; }
+    .badge { padding: 3px 8px; border-radius: 12px; font-size: 11px; font-weight: 700; }
+    .bg-green { background: #dcfce7; color: #15803d; }
+    .bg-red { background: #fee2e2; color: #b91c1c; }
+    .modal-bg { position: fixed; inset: 0; background: rgba(15,23,42,0.55); display: none; align-items: center; justify-content: center; z-index: 999; padding: 16px; }
+    .modal-box { background: #fff; border-radius: 14px; padding: 22px; width: 100%; max-width: 480px; max-height: 90vh; overflow-y: auto; }
+        #loading { position: fixed; inset: 0; background: rgba(15,23,42,0.6); color: #fff; display: none; align-items: center; justify-content: center; font-weight: 700; font-size: 15px; z-index: 9999; }
+    @media print { .no-print, .sidebar, .topbar { display: none !important; } .main { padding: 0; } }
+
+  </style>
+</head>
+<body>
+
+<div id="loading">Memproses Data...</div>
+
+<div id="loginBox">
+  <div class="login-left">
+    <div class="login-brand-wrap">
+      <img id="loginLogo" src="" class="login-logo-circle">
+      <div style="font-size:18px; font-weight:800; line-height:1.25; letter-spacing:0.4px;">
+        POSYANDU<br>KELURAHAN<br>PONDOK JAYA
+      </div>
+    </div>
+    <div style="z-index:1; margin: 36px 0;">
+      <h1 style="font-size:38px; font-weight:800; margin-bottom:8px; letter-spacing:-0.5px;">Selamat Datang</h1>
+      <p style="font-size:19px; color:rgba(255,255,255,0.92); margin-bottom:22px;">Silakan masuk ke akun Anda</p>
+      <p style="font-size:13.5px; color:rgba(255,255,255,0.82); line-height:1.6;">
+        Aplikasi Layanan Posyandu Terintegrasi<br>Kelurahan Pondok Jaya
+      </p>
+    </div>
+    <div style="font-size:12px; color:rgba(255,255,255,0.75); z-index:1;">
+      Kota Depok &bull; Kelurahan Pondok Jaya
+    </div>
+  </div>
+
+  <div class="login-right">
+    <div class="login-card-modern">
+      <div style="text-align:center; margin-bottom:24px;">
+        <h3 style="font-size:20px; font-weight:800; color:#0f172a; margin-bottom:6px;">MASUK KE AKUN</h3>
+        <p style="font-size:12px; color:#64748b;">Masukkan detail akun Anda untuk mengakses sistem</p>
+      </div>
+      <form onsubmit="prosesMasuk(event)">
+        <label style="font-size:12px; font-weight:700; color:#334155;">Nama Pengguna</label>
+        <div class="inp-group">
+          <span class="ico-left">&#128100;</span>
+          <input type="text" id="uName" placeholder="Masukkan nama pengguna" required>
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <label style="font-size:12px; font-weight:700; color:#334155;">Kata Sandi</label>
+          <a href="javascript:void(0)" onclick="alert('Silakan hubungi Admin Kelurahan Pondok Jaya (0898-4988-266) untuk reset kata sandi.')" style="font-size:11px; color:#4f46e5; text-decoration:none; font-weight:600;">Lupa Kata Sandi?</a>
+        </div>
+        <div class="inp-group">
+          <span class="ico-left">&#128274;</span>
+          <input type="password" id="uPass" placeholder="••••••••••••" required>
+          <button type="button" class="btn-eye" onclick="var p=document.getElementById('uPass'); p.type=p.type==='password'?'text':'password';" title="Lihat/Sembunyikan Sandi">&#128065;</button>
+        </div>
+        <div style="display:flex; align-items:center; gap:8px; margin-bottom:20px;">
+          <input type="checkbox" id="ingatSaya" checked style="width:15px; height:15px; accent-color:#4f46e5; cursor:pointer;">
+          <label for="ingatSaya" style="font-size:12px; color:#475569; cursor:pointer; font-weight:500;">Ingat Saya</label>
+        </div>
+        <button type="submit" class="btn-login-grad">MASUK</button>
+      </form>
+      <div style="text-align:center; margin-top:20px; font-size:11.5px; color:#64748b;">
+        Belum punya akun? <a href="javascript:void(0)" onclick="alert('Hubungi Admin Posyandu Kelurahan Pondok Jaya: 0898-4988-266')" style="color:#4f46e5; font-weight:700; text-decoration:none;">Hubungi Admin Posyandu</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<div id="appBox" class="layout" style="display:none;">
+  <div class="sidebar no-print">
+    <div class="brand">Posyandu Digital<small>Kel. Pondok Jaya - Depok</small></div>
+    <button class="menu-item active" onclick="pindahMenu('dashboard', this)">Dashboard Statistik</button>
+    <button class="menu-item" onclick="pindahMenu('posyandu', this)">Data Posyandu (13)</button>
+    <button class="menu-item" onclick="pindahMenu('kader', this)">Data Kader</button>
+    <button class="menu-item" onclick="pindahMenu('sasaran', this)">Data Sasaran & Kartu</button>
+    <button class="menu-item" onclick="pindahMenu('jadwal', this)">Jadwal & Kegiatan</button>
+    <button class="menu-item" onclick="pindahMenu('pelayanan', this)">Pendaftaran & Layanan</button>
+    <button class="menu-item" onclick="pindahMenu('monitoring', this)">Monitoring Kesehatan</button>
+    <button class="menu-item" onclick="pindahMenu('laporan', this)">Rekap & Laporan</button>
+        <button class="menu-item" onclick="pindahMenu('formulir', this)">Formulir Cetak (Form 1-5)</button>
+            <button class="menu-item" onclick="pindahMenu('tpk', this)">Pendampingan TPK</button>
+
+
+    <button class="menu-item" id="navUsers" onclick="pindahMenu('users', this)">Manajemen Pengguna</button>
+    <hr style="margin:15px 0; border:0; border-top:1px solid #e2e8f0;">
+    <button class="btn btn-danger" style="width:100%; padding:8px;" onclick="keluarAplikasi()">Keluar</button>
+
+  </div>
+
+  <div class="content">
+    <div class="topbar no-print">
+      <div>
+        <h4 id="pageTitle">Dashboard Statistik</h4>
+        <span style="font-size:12px; color:#64748b;">Wilayah: <span id="userWilayah" class="badge">SEMUA</span></span>
+      </div>
+      <div>
+        <button class="btn btn-outline" onclick="ambilData()" style="margin-right:10px;">Sinkron Data</button>
+        <span id="userNama" style="font-size:13px; font-weight:600;">-</span>
+      </div>
+    </div>
+
+    <div id="sec-dashboard" class="section active">
+      <div class="grid-4">
+        <div class="stat-box">
+          <small>Total Balita</small><h2 id="cBalita">0</h2>
+          <div class="sub-stat">Laki-laki: <span id="cBalitaL" style="color:#0284c7;">0</span> | Perempuan: <span id="cBalitaP" style="color:#db2777;">0</span></div>
+        </div>
+        <div class="stat-box" style="border-color:#f59e0b;"><small>Ibu Hamil</small><h2 id="cBumil">0</h2><div class="sub-stat">Sasaran Bumil Aktif</div></div>
+        <div class="stat-box" style="border-color:#ec4899;"><small>Ibu Menyusui</small><h2 id="cBusui">0</h2><div class="sub-stat">Sasaran Busui Aktif</div></div>
+        <div class="stat-box" style="border-color:#3b82f6;">
+          <small>Lansia Terdaftar</small><h2 id="cLansia">0</h2>
+          <div class="sub-stat">Laki-laki: <span id="cLansiaL" style="color:#0284c7;">0</span> | Perempuan: <span id="cLansiaP" style="color:#db2777;">0</span></div>
+        </div>
+      </div>
+      <div class="card">
+        <h4 style="margin-bottom:14px;">Grafik Kunjungan & Layanan per Posyandu (Kel. Pondok Jaya)</h4>
+        <div id="grafikBatang"></div>
+      </div>
+    </div>
+
+    <div id="sec-posyandu" class="section">
+      <div class="card">
+        <h4>Daftar 13 Posyandu Kelurahan Pondok Jaya</h4>
+        <table><thead><tr><th>ID</th><th>Nama Posyandu</th><th>Ketua Posyandu</th><th>RW</th><th>Alamat</th></tr></thead><tbody id="tbPosyandu"></tbody></table>
+      </div>
+    </div>
+
+    <div id="sec-kader" class="section">
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <h4>Data Kader Posyandu</h4>
+          <button class="btn btn-primary" onclick="bukaForm('Kader')">+ Tambah Kader</button>
+        </div>
+        <table><thead><tr><th>ID</th><th>NIK</th><th>Nama Kader</th><th>Jabatan</th><th>Posyandu</th><th>RW</th><th>No HP</th><th>Aksi</th></tr></thead><tbody id="tbKader"></tbody></table>
+      </div>
+    </div>
+
+    <div id="sec-sasaran" class="section">
+      <div class="card">
+        <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:14px;" id="tabSasaranBtn">
+          <button class="btn btn-outline active" onclick="gantiSasaran('Balita', this)">Balita</button>
+          <button class="btn btn-outline" onclick="gantiSasaran('Ibu_Hamil', this)">Ibu Hamil</button>
+          <button class="btn btn-outline" onclick="gantiSasaran('Ibu_Menyusui', this)">Ibu Menyusui</button>
+          <button class="btn btn-outline" onclick="gantiSasaran('Lansia', this)">Lansia</button>
+          <button class="btn btn-outline" onclick="gantiSasaran('Keluarga', this)">Data Keluarga (KK)</button>
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+          <h4 id="lblSasaran">Data Balita</h4>
+          <div style="display:flex; gap:8px; align-items:center;">
+            <input type="text" id="cariNIK" onkeyup="renderSasaran()" placeholder="Cari NIK / No KK / Nama..." style="padding:7px 12px; border:1px solid #cbd5e1; border-radius:6px; font-size:13px; width:230px;">
+            <button class="btn btn-primary" onclick="bukaForm(sasaranAktif)">+ Input Data Baru</button>
+          </div>
+        </div>
+        <div style="overflow-x:auto;"><table id="tbSasaran"></table></div>
+      </div>
+    </div>
+
+    <div id="sec-jadwal" class="section">
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <h4>Jadwal & Kegiatan Posyandu</h4>
+          <button class="btn btn-primary" onclick="bukaForm('Jadwal')">+ Buat Jadwal</button>
+        </div>
+        <table><thead><tr><th>ID</th><th>Tanggal</th><th>Posyandu</th><th>RW</th><th>Kegiatan</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="tbJadwal"></tbody></table>
+      </div>
+    </div>
+
+    <div id="sec-pelayanan" class="section">
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <h4>Pendaftaran & Pencatatan Pelayanan</h4>
+          <button class="btn btn-primary" onclick="bukaForm('Pelayanan')">+ Catat Pelayanan</button>
+        </div>
+        <table><thead><tr><th>Tanggal</th><th>Nama Sasaran</th><th>Kategori</th><th>Posyandu</th><th>Layanan</th><th>Hasil (BB/TB/Tensi)</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="tbPelayanan"></tbody></table>
+      </div>
+    </div>
+
+    <div id="sec-monitoring" class="section">
+      <div class="card">
+        <h4>Monitoring Kesehatan Sasaran</h4>
+        <table><thead><tr><th>Tanggal</th><th>Posyandu (RW)</th><th>Nama Sasaran</th><th>Kategori</th><th>Hasil Ukur</th><th>Catatan</th></tr></thead><tbody id="tbMonitoring"></tbody></table>
+      </div>
+    </div>
+
+    <div id="sec-laporan" class="section">
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center;" class="no-print">
+          <h4>Rekapitulasi & Laporan Posyandu</h4>
+          <button class="btn btn-primary" onclick="window.print()">Cetak / Simpan PDF</button>
+        </div>
+        <div style="text-align:center; margin:15px 0;">
+          <h3>LAPORAN REKAPITULASI POSYANDU KELURAHAN PONDOK JAYA</h3>
+          <p style="font-size:12px; color:#64748b;">Kecamatan Cipayung, Kota Depok</p>
+        </div>
+        <table><thead><tr><th>No</th><th>Posyandu</th><th>Ketua</th><th>RW</th><th>Balita (L)</th><th>Balita (P)</th><th>Bumil</th><th>Busui</th><th>Lansia (L)</th><th>Lansia (P)</th><th>Kunjungan</th></tr></thead><tbody id="tbLaporan"></tbody></table>
+      </div>
+    </div>
+    <div id="sec-formulir" class="section">
+      <div class="card no-print">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+          <h4 style="color:#0f766e;">Cetak Otomatis Formulir Posyandu (Form 1 - Form 5)</h4>
+          <button class="btn btn-primary" onclick="cetakAreaForm()">Cetak / Simpan PDF Formulir</button>
+        </div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:14px;" id="tabFormBtn">
+          <button class="btn btn-outline active" onclick="pilihJenisForm('F1', this)">Form 1: Kartu Bantu</button>
+          <button class="btn btn-outline" onclick="pilihJenisForm('F2A', this)">Form 2A: Register KIA/Balita</button>
+          <button class="btn btn-outline" onclick="pilihJenisForm('F2B', this)">Form 2B: Register PTM/Lansia</button>
+          <button class="btn btn-outline" onclick="pilihJenisForm('F3', this)">Form 3: Surat Rujukan</button>
+          <button class="btn btn-outline" onclick="pilihJenisForm('F4', this)">Form 4: Kunjungan Rumah</button>
+          <button class="btn btn-outline" onclick="pilihJenisForm('F5', this)">Form 5: Rekap Bulanan RW</button>
+        </div>
+        <div id="kontrolFilterForm" style="background:#f8fafc; padding:12px; border-radius:8px; border:1px solid #e2e8f0; display:flex; gap:12px; flex-wrap:wrap; align-items:end;"></div>
+      </div>
+      <div class="card" id="areaKertasForm" style="overflow-x:auto; background:#fff; color:#000;"></div>
+    </div>
+
+    <div id="sec-tpk" class="section">
+      <div class="card no-print">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+          <h4 style="color:#be185d;">Modul Pendampingan TPK (Tim Pendamping Keluarga)</h4>
+          <div style="display:flex; gap:8px;">
+            <button class="btn btn-primary" style="background:#be185d;" onclick="bukaModalTPK()">+ Input Kunjungan TPK</button>
+            <button class="btn btn-primary" onclick="cetakRegisterTPK()">Cetak / Save PDF Register</button>
+          </div>
+        </div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px;" id="tabTPKBtn">
+          <button class="btn btn-outline active" onclick="pilihRegTPK('SEMUA', this)">1. Rekap Semua Kategori</button>
+          <button class="btn btn-outline" onclick="pilihRegTPK('CATIN', this)">2. Register Catin</button>
+          <button class="btn btn-outline" onclick="pilihRegTPK('BUMIL', this)">3. Register Ibu Hamil</button>
+          <button class="btn btn-outline" onclick="pilihRegTPK('NIFAS', this)">4. Register Ibu Nifas</button>
+          <button class="btn btn-outline" onclick="pilihRegTPK('BADUTA', this)">5. Register Baduta & Balita</button>
+        </div>
+        <div id="filterTPKBox" style="background:#fdf2f8; padding:10px; border-radius:8px; border:1px solid #fbcfe8; display:flex; gap:12px; flex-wrap:wrap; align-items:end;"></div>
+      </div>
+      <div class="card" id="areaCetakTPK" style="overflow-x:auto; background:#fff; color:#000;"></div>
+    </div>
+
+    <div id="modalTPK" class="modal-bg no-print">
+      <div class="modal-box" style="max-width:520px;">
+        <h4 style="margin-bottom:12px; color:#be185d;">Input Pendampingan TPK</h4>
+        <form onsubmit="simpanDataTPK(event)">
+          <label>Kategori Sasaran TPK</label>
+          <select id="tpkKat" class="form-control" onchange="ubahFormTPK()">
+            <option value="CATIN">Calon Pengantin (Catin)</option>
+            <option value="BUMIL">Ibu Hamil</option>
+            <option value="NIFAS">Ibu Pasca Persalinan (Nifas)</option>
+            <option value="BADUTA">Baduta (0-23 Bln) & Balita (24-59 Bln)</option>
+          </select>
+          <div id="formTPKDinamis"></div>
+          <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:12px;">
+            <button type="button" class="btn btn-outline" onclick="document.getElementById('modalTPK').style.display='none'">Batal</button>
+            <button type="submit" class="btn btn-primary" style="background:#be185d;">Simpan Kunjungan TPK</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div id="sec-users" class="section">
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <h4>Manajemen Pengguna & Hak Akses</h4>
+          <button class="btn btn-primary" onclick="bukaForm('Users')">+ Tambah Akun</button>
+        </div>
+        <table><thead><tr><th>Username</th><th>Password</th><th>Nama</th><th>Role</th><th>Posyandu</th><th>Aksi</th></tr></thead><tbody id="tbUsers"></tbody></table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="modalForm" class="modal-bg">
+  <div class="modal-box">
+    <h4 id="modalJudul" style="margin-bottom:15px; color:#0f766e;">Tambah Data</h4>
+    <form onsubmit="kirimData(event)">
+      <div id="modalIsi"></div>
+      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:15px;">
+        <button type="button" class="btn btn-outline" onclick="tutupForm()">Batal</button>
+        <button type="submit" class="btn btn-primary">Simpan Data</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div id="modalKartu" class="modal-bg">
+  <div class="modal-box">
+    <div id="areaKartuCetak" class="kartu-cetak"></div>
+    <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:15px;" class="no-print">
+      <button type="button" class="btn btn-outline" onclick="tutupKartu()">Tutup</button>
+      <button type="button" class="btn btn-primary" onclick="cetakKartuSekarang()">Cetak / PDF Kartu</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // === JEMBATAN API NETLIFY & MODE OFFLINE OTOMATIS ===
+    const API_URL = 'https://script.google.' + 'com/macros/s/AKfycbzSODMSAND-xGtL2Bb7mWz9GVZQ20tITcgh9qLdg4lfDhmKJQvJmxbNLqBxVKYkKjbD/exec';
+
+      function kirimKeServer(payload, callback) {
+    fetch(API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(payload)
+    })
+    .then(function(r) { return r.json(); })
+    .then(function(res) {
+      if (payload.action === 'login' && res.status === 'success') {
+        localStorage.setItem('offline_login_' + payload.username, JSON.stringify({ pass: payload.password, res: res }));
+      }
+      if (callback) callback(res);
+    })
+    .catch(function() {
+      if (payload.action === 'login') {
+        var akunLokal = localStorage.getItem('offline_login_' + payload.username);
+        if (akunLokal) {
+          var dataAkun = JSON.parse(akunLokal);
+          if (dataAkun.pass === payload.password) {
+            if (callback) callback(dataAkun.res);
+            return;
+          }
+        }
+        alert('Offline: Akun ini belum pernah login saat online di perangkat ini.');
+        setLoad(false);
+      } else if (payload.action === 'simpanData') {
+        var antrean = JSON.parse(localStorage.getItem('antrean_offline') || '[]');
+        antrean.push(payload);
+        localStorage.setItem('antrean_offline', JSON.stringify(antrean));
+        alert('Sinyal Offline! Data disimpan sementara di perangkat (' + antrean.length + ' antrean) dan otomatis terkirim saat online.');
+        if (callback) callback({ status: 'offline_saved' });
+      } else if (payload.action === 'getAllData') {
+        var cacheDB = localStorage.getItem('cache_db_posyandu');
+        if (cacheDB && callback) callback({ status: 'success', data: JSON.parse(cacheDB) });
+        else { alert('Data belum tersimpan di perangkat untuk mode offline.'); setLoad(false); }
+      } else {
+        alert('Koneksi internet diperlukan untuk aksi ini.');
+        setLoad(false);
+      }
+    });
+  }
+
+
+
+  window.addEventListener('online', () => {
+    let antrean = JSON.parse(localStorage.getItem('antrean_offline') || '[]');
+    if (antrean.length > 0) {
+      alert('Internet terhubung! Mengirim ' + antrean.length + ' data offline ke server...');
+      Promise.all(antrean.map(item => fetch(API_URL, { method: 'POST', body: JSON.stringify(item) })))
+        .then(() => {
+          localStorage.removeItem('antrean_offline');
+          if (userAktif) ambilData();
+          alert('Semua data offline berhasil disinkronkan ke Google Sheets!');
+        });
+    }
+  });
+
+  window.google = {
+    script: {
+      run: {
+        withSuccessHandler: function(cb) {
+          return {
+            prosesLogin: (u, p) => kirimKeServer({ action: 'login', username: u, password: p }, cb),
+            getAllData: (pos) => kirimKeServer({ action: 'getAllData', posyandu: pos }, res => {
+              if (res.data) localStorage.setItem('cache_db_posyandu', JSON.stringify(res.data));
+              cb(res.data);
+            }),
+            simpanData: (sh, vals) => kirimKeServer({ action: 'simpanData', sheet: sh, values: vals }, cb),
+            hapusData: (sh, idx) => kirimKeServer({ action: 'hapusData', sheet: sh, rowIndex: idx }, cb),
+            uploadGambarDrive: (t, u, b, n) => kirimKeServer({ action: 'uploadGambar', tipe: t, username: u, base64: b, namaFile: n }, cb)
+          };
+        }
+      }
+    }
+  };
+  
+var userAktif = null;
+  var dataAll = {};
+  var sasaranAktif = 'Balita';
+  var sheetTarget = '';
+
+  function setLoad(st) { document.getElementById('loading').style.display = st ? 'flex' : 'none'; }
+function keluarAplikasi() {
+  userAktif = null;
+  localStorage.removeItem('sesi_user_posyandu');
+  document.getElementById('appBox').style.display = 'none';
+  document.getElementById('loginBox').style.display = 'flex';
+}
+
+
+  function prosesMasuk(e) {
+    e.preventDefault();
+    setLoad(true);
+    var u = document.getElementById('uName').value;
+    var p = document.getElementById('uPass').value;
+    google.script.run.withSuccessHandler(function(res) {
+      if (res.status === 'success') {
+        userAktif = res.user;
+     localStorage.setItem('sesi_user_posyandu', JSON.stringify(res));
+        document.getElementById('loginBox').style.display = 'none';
+        document.getElementById('appBox').style.display = 'flex';
+        document.getElementById('userNama').innerText = userAktif.nama;
+        document.getElementById('userWilayah').innerText = userAktif.posyandu;
+        if (userAktif.role !== 'Admin Kelurahan') document.getElementById('navUsers').style.display = 'none';
+        ambilData();
+      } else { setLoad(false); alert(res.message); }
+    }).prosesLogin(u, p);
+  }
+
+  function ambilData() {
+    setLoad(true);
+    google.script.run.withSuccessHandler(function(res) {
+      dataAll = res;
+      tampilkanSemua();
+      setLoad(false);
+    }).getAllData(userAktif.posyandu);
+  }
+
+  function pindahMenu(id, btn) {
+    var secs = document.querySelectorAll('.section');
+    for (var i = 0; i < secs.length; i++) secs[i].classList.remove('active');
+    var btns = document.querySelectorAll('.menu-item');
+    for (var j = 0; j < btns.length; j++) btns[j].classList.remove('active');
+    document.getElementById('sec-' + id).classList.add('active');
+    btn.classList.add('active');
+    document.getElementById('pageTitle').innerText = btn.innerText;
+        if (id === 'formulir') renderKontrolForm();
+  if (id === 'tpk') initTPK();
+
+  }
+
+  function cekJK(val, target) {
+    var s = String(val || '').trim().toUpperCase();
+    if (target === 'L') return s === 'L' || s === 'LAKI-LAKI' || s === 'LAKI';
+    return s === 'P' || s === 'PEREMPUAN';
+  }
+
+  function tampilkanSemua() {
+    var isBalitaAktif = function(x) {
+      var u = hitungUsiaBulan(x.Tgl_Lahir);
+      return u === null || u < 60;
+    };
+    var balitaAktif = dataAll.Balita.filter(isBalitaAktif);
+
+    var bL = balitaAktif.filter(function(x) { return cekJK(x.JK, 'L'); }).length;
+    var bP = balitaAktif.filter(function(x) { return cekJK(x.JK, 'P'); }).length;
+    var lL = dataAll.Lansia.filter(function(x) { return cekJK(x.JK, 'L'); }).length;
+    var lP = dataAll.Lansia.filter(function(x) { return cekJK(x.JK, 'P'); }).length;
+
+    document.getElementById('cBalita').innerText = balitaAktif.length;
+    document.getElementById('cBalitaL').innerText = bL;
+    document.getElementById('cBalitaP').innerText = bP;
+
+    document.getElementById('cBumil').innerText = dataAll.Ibu_Hamil.length;
+    document.getElementById('cBusui').innerText = dataAll.Ibu_Menyusui.length;
+    document.getElementById('cLansia').innerText = dataAll.Lansia.length;
+    document.getElementById('cLansiaL').innerText = lL;
+    document.getElementById('cLansiaP').innerText = lP;
+
+    var maxKunj = 1;
+    for (var i = 0; i < dataAll.Posyandu.length; i++) {
+      var cnt = dataAll.Pelayanan.filter(function(x) { return x.Posyandu === dataAll.Posyandu[i].Nama_Posyandu; }).length;
+      if (cnt > maxKunj) maxKunj = cnt;
+    }
+    document.getElementById('grafikBatang').innerHTML = dataAll.Posyandu.map(function(p) {
+      var jml = dataAll.Pelayanan.filter(function(x) { return x.Posyandu === p.Nama_Posyandu; }).length;
+      var pct = Math.round((jml / maxKunj) * 100);
+      return '<div class="bar-row"><div class="bar-label">' + p.Nama_Posyandu + '</div><div class="bar-track"><div class="bar-fill" style="width:' + pct + '%"></div></div><div style="width:45px; text-align:right; font-weight:bold;">' + jml + '</div></div>';
+    }).join('');
+
+    document.getElementById('tbPosyandu').innerHTML = dataAll.Posyandu.map(function(r) {
+      return '<tr><td>' + r.ID_Posyandu + '</td><td><b>' + r.Nama_Posyandu + '</b></td><td>' + r.Ketua_Posyandu + '</td><td><span class="badge">' + r.RW + '</span></td><td>' + r.Alamat_Lengkap + '</td></tr>';
+    }).join('');
+
+    document.getElementById('tbKader').innerHTML = dataAll.Kader.map(function(r) {
+      return '<tr><td>' + r.ID_Kader + '</td><td>' + r.NIK + '</td><td>' + r.Nama_Kader + '</td><td>' + r.Jabatan + '</td><td>' + r.Posyandu + '</td><td>' + r.RW + '</td><td>' + r.No_HP + '</td><td><button class="btn btn-danger" onclick="hapusItem(\'Kader\',' + r._rowIndex + ')">Hapus</button></td></tr>';
+    }).join('');
+
+    renderSasaran();
+
+    document.getElementById('tbJadwal').innerHTML = dataAll.Jadwal.map(function(r) {
+      return '<tr><td>' + r.ID_Jadwal + '</td><td>' + r.Tanggal + '</td><td>' + r.Posyandu + '</td><td>' + r.RW + '</td><td>' + r.Jenis_Kegiatan + '</td><td>' + r.Status + '</td><td><button class="btn btn-danger" onclick="hapusItem(\'Jadwal\',' + r._rowIndex + ')">Hapus</button></td></tr>';
+    }).join('');
+
+    document.getElementById('tbPelayanan').innerHTML = dataAll.Pelayanan.map(function(r) {
+      return '<tr><td>' + r.Tanggal + '</td><td>' + r.Nama_Sasaran + '</td><td>' + r.Kategori + '</td><td>' + r.Posyandu + '</td><td>' + r.Jenis_Layanan + '</td><td>' + r.BB_TB_Tensi + '</td><td>' + r.Status + '</td><td><button class="btn btn-danger" onclick="hapusItem(\'Pelayanan\',' + r._rowIndex + ')">Hapus</button></td></tr>';
+    }).join('');
+
+    document.getElementById('tbMonitoring').innerHTML = dataAll.Pelayanan.map(function(r) {
+      return '<tr><td>' + r.Tanggal + '</td><td>' + r.Posyandu + ' (' + r.RW + ')</td><td><b>' + r.Nama_Sasaran + '</b></td><td>' + r.Kategori + '</td><td>' + r.BB_TB_Tensi + '</td><td>' + r.Catatan + '</td></tr>';
+    }).join('');
+
+    document.getElementById('tbLaporan').innerHTML = dataAll.Posyandu.map(function(p, idx) {
+      var posBal = balitaAktif.filter(function(x) { return x.Posyandu === p.Nama_Posyandu; });
+      var posLan = dataAll.Lansia.filter(function(x) { return x.Posyandu === p.Nama_Posyandu; });
+      var bl = posBal.filter(function(x) { return cekJK(x.JK, 'L'); }).length;
+      var bp = posBal.filter(function(x) { return cekJK(x.JK, 'P'); }).length;
+      var bh = dataAll.Ibu_Hamil.filter(function(x) { return x.Posyandu === p.Nama_Posyandu; }).length;
+      var bs = dataAll.Ibu_Menyusui.filter(function(x) { return x.Posyandu === p.Nama_Posyandu; }).length;
+      var ll = posLan.filter(function(x) { return cekJK(x.JK, 'L'); }).length;
+      var lp = posLan.filter(function(x) { return cekJK(x.JK, 'P'); }).length;
+      var k = dataAll.Pelayanan.filter(function(x) { return x.Posyandu === p.Nama_Posyandu; }).length;
+      return '<tr><td>' + (idx + 1) + '</td><td><b>' + p.Nama_Posyandu + '</b></td><td>' + p.Ketua_Posyandu + '</td><td>' + p.RW + '</td><td>' + bl + '</td><td>' + bp + '</td><td>' + bh + '</td><td>' + bs + '</td><td>' + ll + '</td><td>' + lp + '</td><td><b>' + k + '</b></td></tr>';
+    }).join('');
+
+    if (dataAll.Users) {
+      document.getElementById('tbUsers').innerHTML = dataAll.Users.map(function(r) {
+        return '<tr><td>' + r.Username + '</td><td>' + r.Password + '</td><td>' + r.Nama_Lengkap + '</td><td>' + r.Role + '</td><td>' + r.Posyandu_Tugas + '</td><td><button class="btn btn-danger" onclick="hapusItem(\'Users\',' + r._rowIndex + ')">Hapus</button></td></tr>';
+      }).join('');
+    }
+  }
+
+  function gantiSasaran(tab, btn) {
+    sasaranAktif = tab;
+    var btns = document.querySelectorAll('#tabSasaranBtn button');
+    for (var i = 0; i < btns.length; i++) btns[i].classList.remove('active');
+    btn.classList.add('active');
+    document.getElementById('lblSasaran').innerText = 'Data ' + tab.replace('_', ' ');
+    document.getElementById('cariNIK').value = '';
+    renderSasaran();
+  }
+
+    function hitungUsiaBulan(tglLahir) {
+    if (!tglLahir) return null;
+    var s = String(tglLahir).trim();
+    var lahir;
+    if (s.indexOf('/') > -1) {
+      var p = s.split('/');
+      lahir = p[2] && p[2].length === 4 ? new Date(p[2], p[1] - 1, p[0]) : new Date(s);
+    } else {
+      lahir = new Date(s);
+    }
+    if (isNaN(lahir.getTime())) return null;
+    var skrg = new Date();
+    var bulan = (skrg.getFullYear() - lahir.getFullYear()) * 12 + (skrg.getMonth() - lahir.getMonth());
+    if (skrg.getDate() < lahir.getDate()) bulan--;
+    return bulan < 0 ? 0 : bulan;
+  }
+
+  function renderSasaran() {
+    var listAsli = dataAll[sasaranAktif] || new Array();
+    var keyword = (document.getElementById('cariNIK').value || '').toLowerCase();
+    var list = listAsli.filter(function(row) {
+      if (!keyword) return true;
+      var teks = JSON.stringify(row).toLowerCase();
+      if (sasaranAktif === 'Balita') {
+        var u = hitungUsiaBulan(row.Tgl_Lahir);
+        if (u !== null) teks += (u >= 60 ? ' lulus posyandu' : ' balita aktif');
+      }
+      return teks.indexOf(keyword) > -1;
+    });
+
+    var tb = document.getElementById('tbSasaran');
+    if (list.length === 0) { tb.innerHTML = '<tr><td>Data tidak ditemukan / belum ada data.</td></tr>'; return; }
+    var keys = Object.keys(list[0]).filter(function(k) { return k !== '_rowIndex'; });
+    
+    var kolomStatus = sasaranAktif === 'Balita' ? '<th>Usia & Status</th>' : '';
+    var h = '<thead><tr>' + keys.map(function(k) { return '<th>' + k.replace(/_/g, ' ') + '</th>'; }).join('') + kolomStatus + '<th>Aksi</th></tr></thead>';
+    
+    var b = '<tbody>' + list.map(function(row) {
+      var selStatus = '';
+      if (sasaranAktif === 'Balita') {
+        var bln = hitungUsiaBulan(row.Tgl_Lahir);
+        if (bln === null) {
+          selStatus = '<td><span class="badge" style="background:#e2e8f0;color:#475569;">Tgl Lahir Tdk Valid</span></td>';
+        } else if (bln >= 60) {
+          selStatus = '<td><span class="badge" style="background:#fef3c7;color:#b45309;border:1px solid #f59e0b;">LULUS (' + bln + ' Bln)</span></td>';
+        } else {
+          selStatus = '<td><span class="badge">Aktif (' + bln + ' Bln)</span></td>';
+        }
+      }
+      var tombolAksi = '<button class="btn btn-info" onclick="bukaKartu(' + row._rowIndex + ')">Cetak Kartu</button>' +
+                       '<button class="btn btn-danger" onclick="hapusItem(\'' + sasaranAktif + '\',' + row._rowIndex + ')">Hapus</button>';
+      return '<tr>' + keys.map(function(k) { return '<td>' + row[k] + '</td>'; }).join('') + selStatus + '<td style="white-space:nowrap;">' + tombolAksi + '</td></tr>';
+    }).join('') + '</tbody>';
+    tb.innerHTML = h + b;
+  }
+
+
+  function bukaKartu(rowIndex) {
+    var list = dataAll[sasaranAktif] || [];
+    var item = list.find(function(x) { return x._rowIndex === rowIndex; });
+    if (!item) return;
+    var keys = Object.keys(item).filter(function(k) { return k !== '_rowIndex'; });
+    var isiBaris = keys.map(function(k) {
+      return '<tr><td style="width:45%; font-weight:bold; padding:5px 0; border-bottom:1px dashed #cbd5e1;">' + k.replace(/_/g, ' ') + '</td><td style="padding:5px 0; border-bottom:1px dashed #cbd5e1;">: ' + item[k] + '</td></tr>';
+    }).join('');
+
+    document.getElementById('areaKartuCetak').innerHTML =
+      '<div class="kartu-header">' +
+        '<div style="font-weight:bold; font-size:15px; color:#0f766e;">KARTU IDENTITAS SASARAN POSYANDU</div>' +
+        '<div style="font-size:12px; font-weight:bold;">KELURAHAN PONDOK JAYA - KEC. CIPAYUNG - KOTA DEPOK</div>' +
+        '<div style="font-size:11px; color:#475569; margin-top:2px;">Kategori: ' + sasaranAktif.replace('_', ' ').toUpperCase() + '</div>' +
+      '</div>' +
+      '<table style="width:100%; font-size:13px;">' + isiBaris + '</table>' +
+      '<div style="text-align:right; font-size:11px; color:#64748b; margin-top:12px;">Dicetak dari Sistem Posyandu Online Pondok Jaya</div>';
+
+    document.getElementById('modalKartu').style.display = 'flex';
+  }
+
+  function tutupKartu() { document.getElementById('modalKartu').style.display = 'none'; }
+  function cetakKartuSekarang() {
+    var isiKartu = document.getElementById('areaKartuCetak').outerHTML;
+    var win = window.open('', '', 'width=600,height=500');
+    win.document.write('<html><head><title>Cetak Kartu Posyandu</title><style>body{font-family:Arial,sans-serif;padding:20px;}.kartu-cetak{border:2px solid #0f766e;border-radius:10px;padding:18px;}.kartu-header{text-align:center;border-bottom:2px solid #0f766e;padding-bottom:10px;margin-bottom:12px;}</style></head><body>' + isiKartu + '</body></html>');
+    win.document.close();
+    win.print();
+  }
+
+  function bukaForm(sh) {
+    sheetTarget = sh;
+    document.getElementById('modalJudul').innerText = 'Input Data ' + sh.replace('_', ' ');
+    var optPos = dataAll.Posyandu.map(function(p) { return '<option value="' + p.Nama_Posyandu + '">' + p.Nama_Posyandu + ' (' + p.RW + ')</option>'; }).join('');
+    var listRW = new Array('RW 001','RW 002','RW 003','RW 004','RW 005','RW 006','RW 007');
+    var optRW = listRW.map(function(r) { return '<option value="' + r + '">' + r + '</option>'; }).join('');
+    var skema = {
+      'Kader': new Array('ID Kader', 'NIK', 'Nama Kader', 'Jabatan', 'Posyandu:pos', 'RW:rw', 'No HP'),
+      'Balita': new Array('ID Balita', 'Nomor KK', 'NIK Anak', 'Nama Anak', 'Tanggal Lahir:date', 'JK:jk', 'NIK Orang Tua', 'Nama Orang Tua', 'Posyandu:pos', 'RW:rw'),
+      'Ibu_Hamil': new Array('ID Bumil', 'NIK Ibu', 'Nama Ibu Hamil', 'Usia Kehamilan (Minggu)', 'HPL:date', 'Posyandu:pos', 'RW:rw'),
+      'Ibu_Menyusui': new Array('ID Busui', 'NIK Ibu', 'Nama Ibu Menyusui', 'Nama Bayi', 'Usia Bayi (Bulan)', 'Posyandu:pos', 'RW:rw'),
+      'Lansia': new Array('ID Lansia', 'Nomor KK', 'NIK Lansia', 'Nama Lansia', 'JK:jk', 'Umur (Tahun)', 'Riwayat Kesehatan', 'Posyandu:pos', 'RW:rw'),
+      'Keluarga': new Array('Nomor KK', 'NIK Kepala Keluarga', 'Nama Kepala Keluarga', 'Jumlah Balita Laki-Laki', 'Jumlah Balita Perempuan', 'Jumlah Lansia Laki-Laki', 'Jumlah Lansia Perempuan', 'RT', 'RW:rw', 'Posyandu:pos'),
+      'Jadwal': new Array('ID Jadwal', 'Tanggal Kegiatan:date', 'Posyandu:pos', 'RW:rw', 'Jenis Kegiatan', 'Status'),
+      'Pelayanan': new Array('ID Layanan', 'Tanggal:date', 'Nama Sasaran', 'Kategori', 'Posyandu:pos', 'RW:rw', 'Jenis Layanan', 'Hasil (BB/TB/Tensi)', 'Status', 'Catatan'),
+      'Users': new Array('Username', 'Password', 'Nama Lengkap', 'Role (Admin Kelurahan / Kader Posyandu)', 'Posyandu Tugas')
+    };
+    document.getElementById('modalIsi').innerHTML = skema[sh].map(function(f, idx) {
+      if (f.indexOf(':pos') > -1) return '<label>Posyandu</label><select class="form-control inp-dyn">' + optPos + '</select>';
+      if (f.indexOf(':rw') > -1) return '<label>Wilayah RW</label><select class="form-control inp-dyn">' + optRW + '</select>';
+      if (f.indexOf(':jk') > -1) return '<label>Jenis Kelamin</label><select class="form-control inp-dyn"><option value="L">Laki-Laki (L)</option><option value="P">Perempuan (P)</option></select>';
+      if (f.indexOf(':date') > -1) return '<label>' + f.replace(':date', '') + '</label><input type="date" class="form-control inp-dyn" required>';
+      var def = (idx === 0 && f.indexOf('ID') > -1) ? (sh.substring(0,3).toUpperCase() + '-' + Math.floor(100 + Math.random() * 900)) : '';
+      var tipeInput = f.indexOf('Jumlah') > -1 ? 'number' : 'text';
+      return '<label>' + f + '</label><input type="' + tipeInput + '" class="form-control inp-dyn" value="' + def + '" required>';
+    }).join('');
+    document.getElementById('modalForm').style.display = 'flex';
+  }
+
+  function tutupForm() { document.getElementById('modalForm').style.display = 'none'; }
+
+  function kirimData(e) {
+    e.preventDefault();
+    var vals = Array.from(document.querySelectorAll('.inp-dyn')).map(function(el) { return el.value; });
+    tutupForm(); setLoad(true);
+    google.script.run.withSuccessHandler(function() { ambilData(); }).simpanData(sheetTarget, vals);
+  }
+
+  function hapusItem(sh, idx) {
+    if (!confirm('Hapus data ini?')) return;
+    setLoad(true);
+    google.script.run.withSuccessHandler(function() { ambilData(); }).hapusData(sh, idx);
+  }  var jenisFormAktif = 'F1';
+
+  function pilihJenisForm(kode, btn) {
+    jenisFormAktif = kode;
+    var btns = document.querySelectorAll('#tabFormBtn button');
+    for (var i = 0; i < btns.length; i++) btns[i].classList.remove('active');
+    btn.classList.add('active');
+    renderKontrolForm();
+  }
+
+  function renderKontrolForm() {
+    var box = document.getElementById('kontrolFilterForm');
+    var optPos = dataAll.Posyandu.map(function(p) {
+      return '<option value="' + p.Nama_Posyandu + '">' + p.Nama_Posyandu + ' (' + p.RW + ')</option>';
+    }).join('');
+    var tglHariIni = new Date().toISOString().split('T')[0];
+
+    if (jenisFormAktif === 'F1' || jenisFormAktif === 'F3') {
+      var gabungan = new Array();
+      dataAll.Balita.forEach(function(x) { gabungan.push({ nama: x.Nama_Anak, nik: x.NIK_Anak, tgl: x.Tgl_Lahir, jk: x.JK, kat: 'Bayi & Balita (0-59 Bln)', pos: x.Posyandu, rw: x.RW }); });
+      dataAll.Ibu_Hamil.forEach(function(x) { gabungan.push({ nama: x.Nama_Ibu, nik: x.NIK, tgl: x.Usia_Kehamilan_Minggu + ' Minggu', jk: 'P', kat: 'Ibu Hamil/Nifas/Menyusui', pos: x.Posyandu, rw: x.RW }); });
+      dataAll.Ibu_Menyusui.forEach(function(x) { gabungan.push({ nama: x.Nama_Ibu, nik: x.NIK, tgl: 'Bayi ' + x.Usia_Bayi_Bulan + ' Bln', jk: 'P', kat: 'Ibu Hamil/Nifas/Menyusui', pos: x.Posyandu, rw: x.RW }); });
+      dataAll.Lansia.forEach(function(x) { gabungan.push({ nama: x.Nama_Lansia, nik: x.NIK, tgl: x.Umur + ' Th', jk: x.JK, kat: 'Lansia (>=60 Th)', pos: x.Posyandu, rw: x.RW }); });
+      window._listGabungan = gabungan;
+
+      var optSas = '<option value="">-- Blanko Kosong --</option>' + gabungan.map(function(s, idx) {
+        return '<option value="' + idx + '">' + s.nama + ' - NIK: ' + s.nik + ' (' + s.pos + ')</option>';
+      }).join('');
+      var ekstraRuj = jenisFormAktif === 'F3' ? '<div><label>Faskes Tujuan</label><input type="text" id="inpFaskes" value="Puskesmas Cipayung / Pustu Pondok Jaya" class="form-control" style="margin:0; width:250px;" onkeyup="buatPreviewForm()"></div>' : '';
+
+      box.innerHTML = '<div><label>Pilih Sasaran</label><select id="selSasaranForm" class="form-control" style="margin:0; width:280px;" onchange="buatPreviewForm()">' + optSas + '</select></div>' +
+        '<div><label>Tanggal</label><input type="date" id="inpTglForm" value="' + tglHariIni + '" class="form-control" style="margin:0;" onchange="buatPreviewForm()"></div>' + ekstraRuj;
+    } else if (jenisFormAktif === 'F2A' || jenisFormAktif === 'F2B') {
+      box.innerHTML = '<div><label>Pilih Posyandu</label><select id="selPosForm" class="form-control" style="margin:0; width:220px;" onchange="buatPreviewForm()">' + optPos + '</select></div>' +
+        '<div><label>Tanggal Buka</label><input type="date" id="inpTglForm" value="' + tglHariIni + '" class="form-control" style="margin:0;" onchange="buatPreviewForm()"></div>';
+    } else if (jenisFormAktif === 'F4') {
+      var optKK = '<option value="">-- Blanko Kunjungan Rumah Kosong --</option>' + dataAll.Keluarga.map(function(k, idx) {
+        return '<option value="' + idx + '">KK: ' + k.No_KK + ' - ' + k.Kepala_Keluarga + ' (' + k.Posyandu + ')</option>';
+      }).join('');
+      box.innerHTML = '<div><label>Pilih Data Keluarga (KK)</label><select id="selKKForm" class="form-control" style="margin:0; width:280px;" onchange="buatPreviewForm()">' + optKK + '</select></div>' +
+        '<div><label>Tanggal Kunjungan</label><input type="date" id="inpTglForm" value="' + tglHariIni + '" class="form-control" style="margin:0;" onchange="buatPreviewForm()"></div>';
+    } else if (jenisFormAktif === 'F5') {
+      box.innerHTML = '<div><label>Pilih Posyandu</label><select id="selPosForm" class="form-control" style="margin:0; width:220px;" onchange="buatPreviewForm()">' + optPos + '</select></div>' +
+        '<div><label>Bulan / Tahun</label><input type="month" id="inpBulanForm" value="' + tglHariIni.substring(0,7) + '" class="form-control" style="margin:0;" onchange="buatPreviewForm()"></div>';
+    }
+    buatPreviewForm();
+  }
+  function buatPreviewForm() {
+    var area = document.getElementById('areaKertasForm');
+    var tbl = 'width:100%; border-collapse:collapse; font-size:11px; margin-top:8px;';
+    var th = 'border:1px solid #000; padding:5px; background:#f1f5f9; text-align:center; font-weight:bold;';
+    var td = 'border:1px solid #000; padding:5px; vertical-align:top;';
+
+    if (jenisFormAktif === 'F1') {
+      var idx = document.getElementById('selSasaranForm').value;
+      var s = idx !== '' ? window._listGabungan[idx] : { nama: '____________________', nik: '__________________', tgl: '____________', kat: '', pos: '________', rw: '____' };
+      var tgl = document.getElementById('inpTglForm').value;
+      var cek = function(l) { return (s.kat === l ? '[ &#10003; ] ' : '[ &nbsp;&nbsp; ] ') + l; };
+      if (s.tgl && s.tgl.indexOf('-') > -1) {
+        var bln = hitungUsiaBulan(s.tgl);
+        if (bln !== null) {
+          var th = Math.floor(bln / 12);
+          var sisaBln = bln % 12;
+          s.tgl = s.tgl + ' / ' + (th > 0 ? th + ' Thn ' + sisaBln + ' Bln (' + bln + ' Bln)' : bln + ' Bulan');
+        }
+      } else if (s.tgl && !isNaN(s.tgl)) {
+        s.tgl = s.tgl + ' Tahun';
+      }
+
+      area.innerHTML = '<h3 style="text-align:center;">FORM 1: KARTU BANTU PEMERIKSAAN POSYANDU</h3>' +
+        '<p style="text-align:center; font-size:11px; margin-bottom:10px;">Dibawa oleh sasaran/pengantar dari Meja 1 hingga Meja 5 pada hari buka Posyandu (Kel. Pondok Jaya)</p>' +
+        '<table style="width:100%; font-size:12px;"><tr><td style="border:none;"><b>Nama Sasaran:</b> ' + s.nama + '</td><td style="border:none;"><b>NIK:</b> ' + s.nik + '</td></tr>' +
+        '<tr><td style="border:none;"><b>Tgl Lahir / Umur:</b> ' + s.tgl + '</td><td style="border:none;"><b>Posyandu / RW:</b> ' + s.pos + ' / ' + s.rw + '</td></tr>' +
+        '<tr><td colspan="2" style="border:none;"><b>Kategori:</b> ' + cek('Ibu Hamil/Nifas/Menyusui') + ' ' + cek('Bayi & Balita (0-59 Bln)') + ' ' + cek('Usia Sekolah & Remaja (6-18 Th)') + ' ' + cek('Dewasa (19-59 Th)') + ' ' + cek('Lansia (>=60 Th)') + '</td></tr></table>' +
+        '<table style="' + tbl + '"><thead><tr><th style="' + th + '">Tahapan Pelayanan</th><th style="' + th + '">Item Pemeriksaan / Pencatatan</th><th style="' + th + '">Hasil Pengukuran / Tindakan</th><th style="' + th + '">Paraf</th></tr></thead><tbody>' +
+        '<tr><td style="' + td + '">Langkah 1: Pendaftaran</td><td style="' + td + '">Verifikasi identitas, buku KIA/KTP, dan status kehadiran</td><td style="' + td + '">No. Urut: _____ | Tgl: ' + tgl + '</td><td style="' + td + '"></td></tr>' +
+        '<tr><td style="' + td + '">Langkah 2: Penimbangan & Ukur</td><td style="' + td + '">Berat Badan (BB) & Tinggi/Panjang Badan (TB/PB)</td><td style="' + td + '">BB: _____ kg | TB/PB: _____ cm</td><td style="' + td + '"></td></tr>' +
+        '<tr><td style="' + td + '">Langkah 2: Penimbangan & Ukur</td><td style="' + td + '">LILA / Lingkar Kepala (LK) / Lingkar Perut (LP)</td><td style="' + td + '">LILA: ___ cm | LK: ___ cm | LP: ___ cm</td><td style="' + td + '"></td></tr>' +
+        '<tr><td style="' + td + '">Langkah 2: Penimbangan & Ukur</td><td style="' + td + '">Tekanan Darah (TD) & IMT (Usia >=15 Th / Bumil)</td><td style="' + td + '">TD: ___/___ mmHg | IMT: _____</td><td style="' + td + '"></td></tr>' +
+        '<tr><td style="' + td + '">Langkah 3: Plot Grafik</td><td style="' + td + '">Status Pertumbuhan Balita (Plot Buku KIA)</td><td style="' + td + '">[ ] Naik (N)  [ ] Tetap (T)  [ ] Turun  [ ] Baru (B)</td><td style="' + td + '"></td></tr>' +
+        '<tr><td style="' + td + '">Langkah 3: Plot Grafik</td><td style="' + td + '">Kesimpulan Status Gizi / Risiko PTM / Kehamilan</td><td style="' + td + '">[ ] Normal  [ ] Perlu Pemantauan  [ ] Rujuk</td><td style="' + td + '"></td></tr>' +
+        '<tr><td style="' + td + '">Langkah 4: Pelayanan Kesehatan</td><td style="' + td + '">Imunisasi / Vitamin A / Obat Cacing / TTD</td><td style="' + td + '">Jenis: _______________________</td><td style="' + td + '"></td></tr>' +
+        '<tr><td style="' + td + '">Langkah 4: Pelayanan Kesehatan</td><td style="' + td + '">Skrining Lab Sederhana (GDS / Kolesterol / Asam Urat / Hb)</td><td style="' + td + '">GDS: ___ | Kol: ___ | AU: ___ | Hb: ___</td><td style="' + td + '"></td></tr>' +
+        '<tr><td style="' + td + '">Langkah 5: Penyuluhan</td><td style="' + td + '">Edukasi Gizi / PMT Penyuluhan / Konseling / Jadwal Kunjungan</td><td style="' + td + '">Materi: ______________________</td><td style="' + td + '"></td></tr></tbody></table>';
+    } else if (jenisFormAktif === 'F2A' || jenisFormAktif === 'F2B') {
+      var pos = document.getElementById('selPosForm').value;
+      var tgl = document.getElementById('inpTglForm').value;
+      var infoPos = dataAll.Posyandu.find(function(x) { return x.Nama_Posyandu === pos; }) || { RW: '' };
+      var is2A = jenisFormAktif === 'F2A';
+         var listLay = dataAll.Pelayanan.filter(function(x) {
+     var k = String(x.Kategori || '').toLowerCase();
+     var cocokTgl = String(x.Tanggal || '').trim() === String(tgl).trim();
+     var cocokKat = is2A ? (k.indexOf('balita') > -1 || k.indexOf('hamil') > -1 || k.indexOf('menyusui') > -1) : (k.indexOf('lansia') > -1 || k.indexOf('remaja') > -1 || k.indexOf('dewasa') > -1);
+     return x.Posyandu === pos && cocokTgl && cocokKat;
+   });
+
+      var rows = '';
+      for (var i = 0; i < Math.max(15, listLay.length); i++) {
+        var d = listLay[i];
+        rows += is2A ?
+          '<tr><td style="' + td + ' text-align:center;">' + (i+1) + '</td><td style="' + td + '">' + (d ? d.Nama_Sasaran : '') + '</td><td style="' + td + '">' + (d ? d.Kategori : '') + '</td><td style="' + td + '">' + (d ? d.RW : '') + '</td><td style="' + td + '">' + (d ? d.BB_TB_Tensi : '') + '</td><td style="' + td + '"></td><td style="' + td + '"></td><td style="' + td + '"></td><td style="' + td + '"></td><td style="' + td + '"></td><td style="' + td + '">' + (d ? d.Jenis_Layanan : '') + '</td><td style="' + td + '">' + (d ? d.Catatan : '') + '</td></tr>' :
+          '<tr><td style="' + td + ' text-align:center;">' + (i+1) + '</td><td style="' + td + '">' + (d ? d.Nama_Sasaran : '') + '</td><td style="' + td + '">' + (d ? d.Kategori : '') + '</td><td style="' + td + '">' + (d ? d.RW : '') + '</td><td style="' + td + '">' + (d ? d.BB_TB_Tensi : '') + '</td><td style="' + td + '"></td><td style="' + td + '"></td><td style="' + td + '"></td><td style="' + td + '"></td><td style="' + td + '"></td><td style="' + td + '"></td><td style="' + td + '"></td><td style="' + td + '">' + (d ? d.Catatan : '') + '</td></tr>';
+      }
+      var head = is2A ?
+        '<tr><th style="' + th + '">No</th><th style="' + th + '">Nama Sasaran & NIK</th><th style="' + th + '">L/P & Umur</th><th style="' + th + '">Ortu/Suami & RT</th><th style="' + th + '">BB</th><th style="' + th + '">TB/PB</th><th style="' + th + '">LILA</th><th style="' + th + '">TD</th><th style="' + th + '">N/T/B</th><th style="' + th + '">Gizi/KEK</th><th style="' + th + '">Pelayanan</th><th style="' + th + '">Rujukan</th></tr>' :
+        '<tr><th style="' + th + '">No</th><th style="' + th + '">Nama & NIK</th><th style="' + th + '">L/P & Umur</th><th style="' + th + '">RT</th><th style="' + th + '">BB</th><th style="' + th + '">TB</th><th style="' + th + '">LP</th><th style="' + th + '">TD</th><th style="' + th + '">GDS</th><th style="' + th + '">Kol</th><th style="' + th + '">AU</th><th style="' + th + '">Skrining</th><th style="' + th + '">Rujukan</th></tr>';
+      area.innerHTML = '<h3 style="text-align:center;">' + (is2A ? 'FORM 2A: BUKU REGISTER PELAYANAN IBU HAMIL, NIFAS, MENYUSUI & BALITA' : 'FORM 2B: BUKU REGISTER PELAYANAN USIA SEKOLAH, REMAJA, DEWASA & LANSIA') + '</h3>' +
+        '<p style="font-size:12px; margin-top:6px;"><b>Posyandu / RW:</b> ' + pos + ' (' + infoPos.RW + ') - Kel. Pondok Jaya &nbsp;&nbsp;|&nbsp;&nbsp; <b>Hari / Tanggal:</b> ' + tgl + '</p>' +
+        '<table style="' + tbl + '"><thead>' + head + '</thead><tbody>' + rows + '</tbody></table>';
+    }
+  }
+  var _previewLama = buatPreviewForm;
+  buatPreviewForm = function() {
+    if (jenisFormAktif === 'F1' || jenisFormAktif === 'F2A' || jenisFormAktif === 'F2B') {
+      _previewLama();
+      return;
+    }
+    var area = document.getElementById('areaKertasForm');
+    var tbl = 'width:100%; border-collapse:collapse; font-size:11px; margin-top:8px;';
+    var th = 'border:1px solid #000; padding:5px; background:#f1f5f9; text-align:center; font-weight:bold;';
+    var td = 'border:1px solid #000; padding:5px; vertical-align:top;';
+
+    if (jenisFormAktif === 'F3') {
+      var idx = document.getElementById('selSasaranForm').value;
+      var s = idx !== '' ? window._listGabungan[idx] : { nama: '____________________', nik: '__________________', tgl: '____________', jk: '', pos: '________', rw: '____' };
+      var tgl = document.getElementById('inpTglForm').value;
+      var faskes = document.getElementById('inpFaskes').value;
+      var noRuj = 'RUJ/' + tgl.replace(/-/g, '') + '/' + Math.floor(10 + Math.random() * 89);
+      area.innerHTML = '<h3 style="text-align:center;">FORM 3: SURAT PENGANTAR RUJUKAN KADER POSYANDU</h3>' +
+        '<p style="text-align:center; font-size:11px; margin-bottom:10px;">Diberikan kepada sasaran yang memerlukan pemeriksaan lanjutan di Pustu / Puskesmas</p>' +
+        '<table style="width:100%; font-size:12px;"><tr><td style="border:none;"><b>Nomor Rujukan:</b> ' + noRuj + '</td><td style="border:none;"><b>Tanggal Rujukan:</b> ' + tgl + '</td></tr>' +
+        '<tr><td style="border:none;"><b>Nama Lengkap:</b> ' + s.nama + '</td><td style="border:none;"><b>NIK:</b> ' + s.nik + '</td></tr>' +
+        '<tr><td style="border:none;"><b>Umur / Tgl Lahir:</b> ' + s.tgl + '</td><td style="border:none;"><b>Jenis Kelamin:</b> ' + (s.jk === 'L' ? '[ &#10003; ] Laki-laki [ ] Perempuan' : (s.jk === 'P' ? '[ ] Laki-laki [ &#10003; ] Perempuan' : '[ ] Laki-laki [ ] Perempuan')) + '</td></tr>' +
+        '<tr><td style="border:none;"><b>Posyandu / RW:</b> ' + s.pos + ' / ' + s.rw + ' Kel. Pondok Jaya</td><td style="border:none;"><b>No. HP / WA:</b> __________________</td></tr>' +
+        '<tr><td colspan="2" style="border:none;"><b>Faskes Tujuan:</b> [ &#10003; ] ' + faskes + '</td></tr></table>' +
+        '<table style="' + tbl + '"><thead><tr><th style="' + th + ' width:28%;">Kelompok Sasaran</th><th style="' + th + '">Centang [ &#10003; ] Temuan / Tanda Bahaya yang Ditemukan</th></tr></thead><tbody>' +
+        '<tr><td style="' + td + '"><b>Ibu Hamil / Nifas / Menyusui</b></td><td style="' + td + '">[ ] LILA &lt; 23,5 cm (KEK) &nbsp; [ ] TD &gt;= 140/90 mmHg &nbsp; [ ] Perdarahan / Pusing hebat / Bengkak &nbsp; [ ] Belum periksa ANC/PNC</td></tr>' +
+        '<tr><td style="' + td + '"><b>Bayi & Balita</b></td><td style="' + td + '">[ ] BB tidak naik (T) 2x berturut-turut &nbsp; [ ] Garis merah / Gizi buruk &nbsp; [ ] Demam / Batuk &gt;2 mgg / Diare &nbsp; [ ] Imunisasi tertinggal</td></tr>' +
+        '<tr><td style="' + td + '"><b>Remaja / Dewasa / Lansia</b></td><td style="' + td + '">[ ] TD &gt;= 140/90 mmHg &nbsp; [ ] GDS &gt;= 200 mg/dL &nbsp; [ ] Suspek TBC (batuk &gt;=2 mgg) &nbsp; [ ] Gangguan kemandirian lansia</td></tr>' +
+        '<tr><td style="' + td + '"><b>Catatan Pengukuran</b></td><td style="' + td + '">BB: ____ kg | TB: ____ cm | LILA: ____ cm | TD: ___/___ mmHg | Lainnya: ____________________________</td></tr></tbody></table>' +
+        '<table style="width:100%; font-size:12px; margin-top:25px; text-align:center;"><tr><td style="border:none;">Sasaran / Keluarga,<br><br><br>( _____________________ )</td><td style="border:none;">Kader Posyandu Perujuk,<br><br><br>( _____________________ )</td><td style="border:none;">Petugas Pustu / Puskesmas,<br><br><br>( _____________________ )</td></tr></table>';
+    } else if (jenisFormAktif === 'F4') {
+      var idxKK = document.getElementById('selKKForm').value;
+      var kk = idxKK !== '' ? dataAll.Keluarga[idxKK] : { Kepala_Keluarga: '____________________', No_KK: '__________________', RT: '__', RW: '__', Posyandu: '________' };
+      var tgl = document.getElementById('inpTglForm').value;
+      var ang = new Array();
+      if (idxKK !== '') {
+        dataAll.Balita.filter(function(b) { return b.No_KK === kk.No_KK; }).forEach(function(b) { ang.push({ nama: b.Nama_Anak + ' (' + b.NIK_Anak + ')', umur: b.JK + ' / Balita', kat: 'Bayi & Balita' }); });
+        dataAll.Lansia.filter(function(l) { return l.No_KK === kk.No_KK; }).forEach(function(l) { ang.push({ nama: l.Nama_Lansia + ' (' + l.NIK + ')', umur: l.JK + ' / ' + l.Umur + ' Th', kat: 'Lansia' }); });
+      }
+      var rowsKK = '';
+      for (var i = 0; i < 10; i++) {
+        var a = ang[i];
+        rowsKK += '<tr><td style="' + td + ' text-align:center;">' + (i+1) + '</td><td style="' + td + '">' + (a ? a.nama : '') + '</td><td style="' + td + '">' + (a ? a.umur : '') + '</td><td style="' + td + '">' + (a ? a.kat : '') + '</td><td style="' + td + '">[ ] Ada [ ] Tdk</td><td style="' + td + '">[ ] Hadir [ ] Tdk</td><td style="' + td + '"></td><td style="' + td + '"></td><td style="' + td + '"></td></tr>';
+      }
+      area.innerHTML = '<h3 style="text-align:center;">FORM 4: CHECKLIST & REKAPITULASI KUNJUNGAN RUMAH KADER</h3>' +
+        '<p style="text-align:center; font-size:11px; margin-bottom:10px;">Pendataan keluarga door-to-door di wilayah RT/RW Kel. Pondok Jaya</p>' +
+        '<table style="width:100%; font-size:12px;"><tr><td style="border:none;"><b>Nama Kepala Keluarga:</b> ' + kk.Kepala_Keluarga + '</td><td style="border:none;"><b>Nomor KK:</b> ' + kk.No_KK + '</td></tr>' +
+        '<tr><td style="border:none;"><b>Alamat / RT - RW:</b> RT ' + kk.RT + ' / ' + kk.RW + ' (' + kk.Posyandu + ')</td><td style="border:none;"><b>Tanggal Kunjungan:</b> ' + tgl + '</td></tr></table>' +
+        '<table style="' + tbl + '"><thead><tr><th style="' + th + '">No</th><th style="' + th + '">Nama Anggota Keluarga & NIK</th><th style="' + th + '">Umur & L/P</th><th style="' + th + '">Siklus Hidup</th><th style="' + th + '">JKN / BPJS</th><th style="' + th + '">Kehadiran</th><th style="' + th + '">Minum Obat</th><th style="' + th + '">Tanda Bahaya</th><th style="' + th + '">Tindak Lanjut</th></tr></thead><tbody>' + rowsKK + '</tbody></table>' +
+        '<div style="border:1px solid #000; padding:8px; margin-top:10px; font-size:11px;"><b>OBSERVASI LINGKUNGAN RUMAH & PHBS:</b><br>1. Sumber Air Bersih: [ ] Layak [ ] Tidak Layak &nbsp;|&nbsp; 2. Jamban Sehat: [ ] Ada [ ] Tidak Ada &nbsp;|&nbsp; 3. Paparan Asap Rokok dlm Rumah: [ ] Ya [ ] Tidak</div>';
+    } else if (jenisFormAktif === 'F5') {
+      var pos = document.getElementById('selPosForm').value;
+      var bln = document.getElementById('inpBulanForm').value;
+      var infoPos = dataAll.Posyandu.find(function(x) { return x.Nama_Posyandu === pos; }) || { RW: '', Ketua_Posyandu: '' };
+      var jmlKader = dataAll.Kader.filter(function(k) { return k.Posyandu === pos; }).length;
+      var sBal = dataAll.Balita.filter(function(b) {
+  var u = hitungUsiaBulan(b.Tgl_Lahir);
+  return b.Posyandu === pos && (u === null || u < 60);
+}).length;
+      var dBal = dataAll.Pelayanan.filter(function(p) { return p.Posyandu === pos && String(p.Kategori).toLowerCase().indexOf('balita') > -1 && String(p.Tanggal).indexOf(bln) === 0; }).length;
+      var cBum = dataAll.Ibu_Hamil.filter(function(b) { return b.Posyandu === pos; }).length;
+      var cLan = dataAll.Lansia.filter(function(l) { return l.Posyandu === pos; }).length;
+      var cKK = dataAll.Keluarga.filter(function(k) { return k.Posyandu === pos; }).length;
+      var ind = new Array(
+        new Array('1', 'S - Jumlah seluruh balita yang ada di wilayah RW', sBal, sBal, 'Otomatis dari Data Sasaran'),
+        new Array('2', 'K - Jumlah balita yang memiliki Buku KIA', sBal, sBal, ''),
+        new Array('3', 'D - Jumlah balita yang datang dan ditimbang bulan ini', sBal, dBal, 'Otomatis dari Pelayanan Bulan Ini'),
+        new Array('4', 'N - Jumlah balita yang naik berat badannya (sesuai grafik)', dBal, '', 'Diisi sesuai plot KMS'),
+        new Array('5', 'Jumlah balita dengan berat badan tidak naik (T) / BGM / Gizi Kurang', '0', '', ''),
+        new Array('6', 'Jumlah Ibu Hamil diperiksa / mendapat TTD / terdeteksi KEK', cBum, cBum, ''),
+        new Array('7', 'Jumlah Remaja Putri mendapat TTD & skrining anemia', '-', '', ''),
+        new Array('8', 'Jumlah Usia Dewasa (19-59 th) diskrining PTM (TD & Gula Darah)', '-', '', ''),
+        new Array('9', 'Jumlah Lansia (>=60 th) dilayani & diskrining kemandirian', cLan, cLan, ''),
+        new Array('10', 'Jumlah Kepala Keluarga (KK) yang dikunjungi rumah bulan ini', cKK, cKK, ''),
+        new Array('11', 'Jumlah sasaran yang dirujuk ke Pustu / Puskesmas', '-', '', '')
+      );
+      var rowsF5 = ind.map(function(r) {
+        return '<tr><td style="' + td + ' text-align:center;">' + r[0] + '</td><td style="' + td + '">' + r[1] + '</td><td style="' + td + ' text-align:center;">' + r[2] + '</td><td style="' + td + ' text-align:center; font-weight:bold;">' + r[3] + '</td><td style="' + td + '">' + r[4] + '</td></tr>';
+      }).join('');
+      var headF5 = '<tr><th style="' + th + '">No</th><th style="' + th + '">Indikator Pelayanan Posyandu RW</th><th style="' + th + '">Target</th><th style="' + th + '">Capaian</th><th style="' + th + '">Keterangan</th></tr>';
+      var ttdF5 = '<table style="width:100%; font-size:12px; margin-top:25px; text-align:center;"><tr><td style="border:none;">Mengetahui, Ketua ' + infoPos.RW + '<br><br><br>( _____________________ )</td><td style="border:none;">Dibuat oleh, Ketua Posyandu ' + pos + '<br><br><br>( ' + (infoPos.Ketua_Posyandu || '_____________________') + ' )</td></tr></table>';
+      area.innerHTML = '<h3 style="text-align:center;">FORM 5: LAPORAN REKAPITULASI BULANAN POSYANDU TINGKAT RW</h3>' +
+        '<p style="text-align:center; font-size:11px; margin-bottom:10px;">Laporan capaian pelayanan bulanan untuk disampaikan ke Pustu, Puskesmas, dan Kelurahan</p>' +
+        '<table style="width:100%; font-size:12px;"><tr><td style="border:none;"><b>Nama Posyandu:</b> ' + pos + '</td><td style="border:none;"><b>Bulan / Tahun:</b> ' + bln + '</td></tr>' +
+        '<tr><td style="border:none;"><b>RW / Kelurahan:</b> ' + infoPos.RW + ' / Kel. Pondok Jaya, Cipayung, Depok</td><td style="border:none;"><b>Jumlah Kader Aktif:</b> ' + (jmlKader || '___') + ' orang</td></tr></table>' +
+        '<table style="' + tbl + '"><thead>' + headF5 + '</thead><tbody>' + rowsF5 + '</tbody></table>' + ttdF5;
+    }
+  };
+
+  function cetakAreaForm() {
+    var isi = document.getElementById('areaKertasForm').innerHTML;
+    var win = window.open('', '', 'width=900,height=700');
+    win.document.write('<html><head><title>Cetak Formulir Posyandu</title><style>body{font-family:Arial,sans-serif;padding:15px;color:#000;}table{width:100%;border-collapse:collapse;}@media print{@page{margin:1cm;}}</style></head><body>' + isi + '</body></html>');
+    win.document.close();
+    win.focus();
+    setTimeout(function() { win.print(); }, 400);
+  }
+  var regTPKAktif = 'SEMUA';
+
+  function initTPK() {
+    var optPos = '<option value="SEMUA">Semua Posyandu (Kel. Pondok Jaya)</option>' + dataAll.Posyandu.map(function(p) {
+      return '<option value="' + p.Nama_Posyandu + '">' + p.Nama_Posyandu + ' (' + p.RW + ')</option>';
+    }).join('');
+    var blnNow = new Date().toISOString().substring(0, 7);
+    document.getElementById('filterTPKBox').innerHTML =
+      '<div><label>Wilayah Posyandu</label><select id="fltPosTPK" class="form-control" style="margin:0; width:230px;" onchange="renderRegisterTPK()">' + optPos + '</select></div>' +
+      '<div><label>Bulan / Tahun</label><input type="month" id="fltBlnTPK" value="' + blnNow + '" class="form-control" style="margin:0;" onchange="renderRegisterTPK()"></div>';
+    renderRegisterTPK();
+  }
+
+  function pilihRegTPK(kode, btn) {
+    regTPKAktif = kode;
+    var btns = document.querySelectorAll('#tabTPKBtn button');
+    for (var i = 0; i < btns.length; i++) btns[i].classList.remove('active');
+    btn.classList.add('active');
+    renderRegisterTPK();
+  }
+
+  function bukaModalTPK() {
+    ubahFormTPK();
+    document.getElementById('modalTPK').style.display = 'flex';
+  }
+
+  function ubahFormTPK() {
+    var kat = document.getElementById('tpkKat').value;
+    var optPos = dataAll.Posyandu.map(function(p) { return '<option value="' + p.Nama_Posyandu + '">' + p.Nama_Posyandu + ' (' + p.RW + ')</option>'; }).join('');
+    var optRW = new Array('RW 001','RW 002','RW 003','RW 004','RW 005','RW 006','RW 007').map(function(r) { return '<option value="' + r + '">' + r + '</option>'; }).join('');
+    var lblNama = kat === 'CATIN' ? 'Nama Catin Wanita' : (kat === 'BUMIL' ? 'Nama Ibu Hamil' : (kat === 'NIFAS' ? 'Nama Ibu Nifas' : 'Nama Anak (Baduta/Balita)'));
+    var lblPasangan = kat === 'CATIN' ? 'Nama Catin Pria & Rencana Nikah' : (kat === 'BUMIL' ? 'Nama Suami' : (kat === 'NIFAS' ? 'Tgl Melahirkan & Tempat/Penolong' : 'Nama Ibu / Ayah & Jenis Kelamin (L/P)'));
+    var lblKhusus = kat === 'CATIN' ? 'Sertifikat Elsimil (Sudah/Belum) & Status KEK/Anemia' : (kat === 'BUMIL' ? 'Usia Kehamilan (Mgg), HPL, Kehamilan Ke-, Jarak & Konsumsi TTD' : (kat === 'NIFAS' ? 'Kondisi Nifas, IMD/ASI Eksklusif & Metode KB Pasca Salin' : 'Status Kenaikan BB di KMS, ASI/MP-ASI & Status Imunisasi'));
+
+    document.getElementById('formTPKDinamis').innerHTML =
+      '<label>Tanggal Kunjungan</label><input type="date" class="form-control tpk-in" required>' +
+      '<label>Posyandu</label><select class="form-control tpk-in">' + optPos + '</select>' +
+      '<label>Wilayah RW</label><select class="form-control tpk-in">' + optRW + '</select>' +
+      '<label>Nama Petugas TPK</label><input type="text" class="form-control tpk-in" required>' +
+      '<label>Unsur TPK</label><select class="form-control tpk-in"><option>Bidan</option><option>PKK</option><option>Kader KB</option></select>' +
+      '<label>' + lblNama + '</label><input type="text" class="form-control tpk-in" required>' +
+      '<label>NIK Sasaran</label><input type="text" class="form-control tpk-in" required>' +
+      '<label>Usia (Thn / Bln)</label><input type="text" class="form-control tpk-in" placeholder="Contoh: 25 Thn atau 14 Bln" required>' +
+      '<label>' + lblPasangan + '</label><input type="text" class="form-control tpk-in" required>' +
+      '<label>Alamat (RT/RW) & No. HP/WA</label><input type="text" class="form-control tpk-in" required>' +
+      '<label>Berat Badan (kg) & Tinggi Badan (cm)</label><input type="text" class="form-control tpk-in" placeholder="Contoh: BB 52 kg / TB 158 cm">' +
+      '<label>LiLA (cm) / Kadar Hb / Tekanan Darah</label><input type="text" class="form-control tpk-in" placeholder="Contoh: LiLA 24 cm / Hb 12.1 / TD 110/70">' +
+      '<label>' + lblKhusus + '</label><input type="text" class="form-control tpk-in" required>' +
+      '<label>Sanitasi & Air Layak / Paparan Asap Rokok</label><input type="text" class="form-control tpk-in" value="Sanitasi Layak / Tidak Terpapar Asap Rokok">' +
+      '<label>Status Risiko Stunting</label><select class="form-control tpk-in"><option>Tidak Berisiko</option><option>Berisiko Stunting</option></select>' +
+      '<label>Jenis Intervensi</label><select class="form-control tpk-in"><option>KIE / Konseling</option><option>Pemberian TTD</option><option>PMT Pemulihan</option><option>Rujukan Faskes</option><option>Bansos</option></select>' +
+      '<label>Tindak Lanjut & Keterangan</label><input type="text" class="form-control tpk-in" value="-">';
+  }
+  function simpanDataTPK(e) {
+    e.preventDefault();
+    var kat = document.getElementById('tpkKat').value;
+    var inputs = Array.from(document.querySelectorAll('.tpk-in')).map(function(el) { return el.value; });
+    var idOtomatis = 'TPK-' + Math.floor(100 + Math.random() * 900);
+    var barisSimpan = new Array(idOtomatis, inputs[0], inputs[1], inputs[2], inputs[3], inputs[4], kat).concat(inputs.slice(5));
+    document.getElementById('modalTPK').style.display = 'none';
+    setLoad(true);
+    google.script.run.withSuccessHandler(function() {
+      ambilData();
+      setTimeout(renderRegisterTPK, 800);
+    }).simpanData('Pendampingan_TPK', barisSimpan);
+  }
+
+  function renderRegisterTPK() {
+    var area = document.getElementById('areaCetakTPK');
+    var pos = document.getElementById('fltPosTPK').value;
+    var bln = document.getElementById('fltBlnTPK').value;
+    var list = (dataAll.Pendampingan_TPK || new Array()).filter(function(r) {
+      var cPos = pos === 'SEMUA' || r.Posyandu === pos;
+      var cBln = !bln || String(r.Tanggal_Kunjungan).indexOf(bln) === 0;
+      var cKat = regTPKAktif === 'SEMUA' || r.Kategori_TPK === regTPKAktif;
+      return cPos && cBln && cKat;
+    });
+
+    var judulMap = {
+      'SEMUA': 'REKAPITULASI PENDAMPINGAN TPK — SEMUA KATEGORI SASARAN',
+      'CATIN': 'REGISTER PENDAMPINGAN TPK — KATEGORI CALON PENGANTIN (CATIN)',
+      'BUMIL': 'REGISTER PENDAMPINGAN TPK — KATEGORI IBU HAMIL',
+      'NIFAS': 'REGISTER PENDAMPINGAN TPK — KATEGORI IBU PASCA PERSALINAN (NIFAS)',
+      'BADUTA': 'REGISTER PENDAMPINGAN TPK — KATEGORI BADUTA (0-23 BLN) & BALITA (24-59 BLN)'
+    };
+
+    var th = 'border:1px solid #000; padding:4px; background:#f8fafc; text-align:center; font-weight:bold;';
+    var td = 'border:1px solid #000; padding:4px; vertical-align:top;';
+    var rows = '';
+    for (var i = 0; i < Math.max(20, list.length); i++) {
+      var d = list[i];
+      rows += '<tr><td style="' + td + ' text-align:center;">' + (i+1) + '</td>' +
+        '<td style="' + td + '">' + (d ? d.Tanggal_Kunjungan : '') + '</td>' +
+        '<td style="' + td + '">' + (d ? d.Nama_Sasaran + '<br><small>NIK: ' + d.NIK_Sasaran + '</small>' : '') + '</td>' +
+        '<td style="' + td + '">' + (d ? d.Usia : '') + '</td>' +
+        '<td style="' + td + '">' + (d ? d.Nama_Pasangan_Ortu : '') + '</td>' +
+        '<td style="' + td + '">' + (d ? d.Alamat_HP + ' (' + d.Posyandu + ')' : '') + '</td>' +
+        '<td style="' + td + '">' + (d ? d.BB_TB + '<br>' + d.LiLA_Hb_TD : '') + '</td>' +
+        '<td style="' + td + '">' + (d ? d.Detail_Khusus : '') + '</td>' +
+        '<td style="' + td + '">' + (d ? d.Sanitasi_Rokok : '') + '</td>' +
+        '<td style="' + td + '">' + (d ? d.Status_Risiko : '') + '</td>' +
+        '<td style="' + td + '">' + (d ? d.Jenis_Intervensi + ' - ' + d.Tindak_Lanjut : '') + '</td></tr>';
+    }
+
+    var headTPK = '<tr><th style="' + th + '">No</th><th style="' + th + '">Tgl Kunjungan</th><th style="' + th + '">Nama & NIK Sasaran</th><th style="' + th + '">Usia</th><th style="' + th + '">Suami / Ortu / Catin Pria</th><th style="' + th + '">Alamat, HP & Posyandu</th><th style="' + th + '">Antropometri / Klinis</th><th style="' + th + '">Indikator Khusus Kategori</th><th style="' + th + '">Sanitasi & Asap Rokok</th><th style="' + th + '">Status Risiko Stunting</th><th style="' + th + '">Intervensi & Tindak Lanjut</th></tr>';
+
+    area.innerHTML = '<h3 style="text-align:center; font-size:14px;">' + judulMap[regTPKAktif] + '</h3>' +
+      '<p style="text-align:center; font-size:11px; margin-bottom:8px;">Kelurahan Pondok Jaya | Kecamatan Cipayung | Kota Depok | Posyandu: <b>' + pos + '</b> | Bulan/Tahun: <b>' + bln + '</b></p>' +
+      '<table style="width:100%; border-collapse:collapse; font-size:10px;"><thead>' + headTPK + '</thead><tbody>' + rows + '</tbody></table>';
+  }
+
+  function cetakRegisterTPK() {
+    var isi = document.getElementById('areaCetakTPK').innerHTML;
+    var win = window.open('', '', 'width=1000,height=700');
+    win.document.write('<html><head><title>Register Pendampingan TPK</title><style>body{font-family:Arial,sans-serif;padding:10px;}@media print{@page{size:landscape;margin:0.8cm;}}</style></head><body>' + isi + '</body></html>');
+    win.document.close();
+    win.focus();
+    setTimeout(function() { win.print(); }, 400);
+  }
+
+  // === UPGRADE TAMPILAN SIPADU, LOGO, & FOTO PROFIL ===
+  (function initDesainSipadu() {
+    var logoDef = 'https://upload.wikimedia.' + 'org/wikipedia/commons/thumb/6/6b/Logo_Posyandu.svg/512px-Logo_Posyandu.svg.png';
+    
+    // 1. Terapkan Tema Gelap Sidebar & Gaya SIPADU
+    var st = document.createElement('style');
+    st.innerHTML =
+      '.sidebar { background: #0f172a !important; color: #cbd5e1 !important; width: 250px !important; }' +
+      '.brand { color: #fff !important; border-bottom-color: #1e293b !important; display: flex; align-items: center; gap: 10px; }' +
+      '.menu-item { color: #94a3b8 !important; font-size: 13px !important; }' +
+      '.menu-item:hover { background: #1e293b !important; color: #fff !important; }' +
+      '.menu-item.active { background: linear-gradient(90deg, #0d9488, #0284c7) !important; color: #fff !important; }' +
+      '.topbar { border-radius: 12px !important; border: 1px solid #e2e8f0; }' +
+      '.profile-chip { display: inline-flex; align-items: center; gap: 8px; border: 1px solid #cbd5e1; padding: 4px 12px 4px 5px; border-radius: 24px; cursor: pointer; background: #fff; margin-left: 8px; }' +
+      '.profile-chip img { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; }' +
+      '.pill-online { background: #dcfce7; color: #15803d; padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; margin-right: 6px; }' +
+      '.ratio-bar { display: flex; height: 14px; border-radius: 8px; overflow: hidden; margin: 10px 0; background: #e2e8f0; }';
+    document.head.appendChild(st);
+
+    // 2. Pasang Logo di Login & Sidebar
+    var loginBox = document.getElementById('loginBox');
+    var imgLogin = document.createElement('img');
+    imgLogin.id = 'loginLogo'; imgLogin.src = logoDef;
+    document.getElementById('loginLogo').src = localStorage.getItem('logo_posyandu_lokal') || logoDef;
+
+
+    var brand = document.querySelector('.brand');
+    brand.innerHTML = '<img id="sideLogo" src="' + logoDef + '" style="width:36px; height:36px; border-radius:8px; background:#fff; padding:2px; object-fit:contain;">' +
+                '<div><div id="sideTitle" style="font-size:15px;">POSYANDU-RW</div><small style="color:#94a3b8;">Kel. Pondok Jaya</small></div>';
+
+    // 3. Tambah Tombol Pengaturan Foto & Logo di Sidebar
+    var btnSet = document.createElement('button');
+    btnSet.className = 'menu-item';
+    btnSet.innerHTML = '&#9881; Pengaturan Foto &amp; Logo';
+    btnSet.onclick = bukaModalProfil;
+    var side = document.querySelector('.sidebar');
+    side.insertBefore(btnSet, side.lastElementChild.previousElementSibling);
+
+    // 4. Perbarui Topbar dengan Foto Profil & Status Online
+    var topRight = document.querySelector('.topbar > div:last-child');
+    topRight.innerHTML =
+      '<span class="pill-online">&#9679; Online Cloud</span>' +
+      '<button class="btn btn-outline" onclick="ambilData()">Sinkron</button>' +
+      '<div class="profile-chip" onclick="bukaModalProfil()" title="Klik untuk ganti foto profil">' +
+        '<img id="topUserFoto" src="">' +
+        '<span id="userNama" style="font-size:12px; font-weight:700;">-</span>' +
+      '</div>';
+
+    // 5. Tambah Kartu Rasio Jenis Kelamin & Ringkasan TPK di Dashboard
+    var dash = document.getElementById('sec-dashboard');
+    var extraDash = document.createElement('div');
+    extraDash.style.cssText = 'display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:16px;';
+    extraDash.innerHTML =
+      '<div class="card"><h4 style="font-size:14px;">Rasio Jenis Kelamin (Balita Aktif &amp; Lansia)</h4>' +
+        '<div style="font-size:15px; font-weight:700; margin-top:6px;"><span id="totJK">0</span> <span style="font-size:12px; font-weight:400; color:#64748b;">Total Terdata</span></div>' +
+        '<div class="ratio-bar"><div id="barL" style="background:#0284c7; height:100%; width:50%;"></div><div id="barP" style="background:#10b981; height:100%; width:50%;"></div></div>' +
+        '<div style="display:flex; justify-content:space-between; font-size:12px;">' +
+          '<div><span style="color:#0284c7;">&#9679;</span> <b>Laki-laki:</b> <span id="txtJKL">0 (0%)</span></div>' +
+          '<div><span style="color:#10b981;">&#9679;</span> <b>Perempuan:</b> <span id="txtJKP">0 (0%)</span></div>' +
+        '</div></div>' +
+            '<div class="card"><h4 style="font-size:14px;">Ringkasan Pendampingan TPK &amp; Kelulusan</h4>' +
+        '<div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; font-size:12px; margin-top:10px;">' +
+          '<div>Balita Lulus (&#8805;60 Bln):<br><span style="color:#0284c7;">L: <b id="dLulusL">0</b></span> | <span style="color:#db2777;">P: <b id="dLulusP">0</b></span> &rarr; <b>Total: <span id="dLulus">0</span> jiwa</b></div>' +
+          '<div>Calon Pengantin (Catin):<br><span style="color:#0284c7;">L: <b id="dCatinL">0</b></span> | <span style="color:#db2777;">P: <b id="dCatinP">0</b></span> &rarr; <b>Total: <span id="dCatin">0</span> jiwa</b></div>' +
+          '<div>Bumil &amp; Nifas (TPK):<br><b>Total: <span id="dTpkBumil">0</span> jiwa</b></div>' +
+                 '<div>Berisiko Stunting (TPK):<br><span style="color:#0284c7;">L: <b id="dRisikoL">0</b></span> | <span style="color:#db2777;">P: <b id="dRisikoP">0</b></span> &rarr; <b style="color:#ef4444;">Total: <span id="dRisiko">0</span> jiwa</b></div>' +
+
+        '</div></div>';
+
+    dash.appendChild(extraDash);
+
+    // 6. Tambah Pop-up Modal Upload Foto & Logo
+    var mod = document.createElement('div');
+    mod.id = 'modalProfil'; mod.className = 'modal-bg no-print';
+    mod.innerHTML =
+      '<div class="modal-box">' +
+        '<h4 style="margin-bottom:12px; color:#0d9488;">Pengaturan Foto Profil &amp; Logo</h4>' +
+        '<div style="text-align:center; margin-bottom:12px;">' +
+          '<img id="prevFotoUser" src="" style="width:76px; height:76px; border-radius:50%; object-fit:cover; border:3px solid #0d9488;">' +
+          '<div style="font-weight:bold; margin-top:6px;" id="profNama">-</div>' +
+          '<div style="font-size:12px; color:#64748b;" id="profRole">-</div>' +
+        '</div>' +
+        '<label>Unggah Foto Profil User (JPG/PNG)</label>' +
+        '<input type="file" id="inpFileFoto" accept="image/*" class="form-control">' +
+        '<button type="button" class="btn btn-primary" style="width:100%; margin-bottom:14px;" onclick="prosesUploadGambar(\'USER\')">Simpan Foto Profil</button>' +
+        '<div id="boxAdminLogo" style="border-top:1px solid #e2e8f0; padding-top:12px; display:none;">' +
+          '<label>Unggah Logo Resmi Kelurahan / Posyandu (Admin)</label>' +
+          '<input type="file" id="inpFileLogo" accept="image/*" class="form-control">' +
+          '<button type="button" class="btn btn-primary" style="width:100%; background:#0f172a;" onclick="prosesUploadGambar(\'LOGO\')">Simpan Logo Aplikasi</button>' +
+        '</div>' +
+        '<div style="text-align:right; margin-top:12px;"><button type="button" class="btn btn-outline" onclick="document.getElementById(\'modalProfil\').style.display=\'none\'">Tutup</button></div>' +
+      '</div>';
+    document.body.appendChild(mod);
+  })();
+
+  // Hubungkan Login & Statistik dengan Foto, Logo, & Rasio JK
+  var _loginAsli = prosesMasuk;
+  prosesMasuk = function(e) {
+    e.preventDefault(); setLoad(true);
+    google.script.run.withSuccessHandler(function(res) {
+      if (res.status === 'success') {
+        userAktif = res.user;
+        var logoDef = 'https://upload.wikimedia.' + 'org/wikipedia/commons/thumb/6/6b/Logo_Posyandu.svg/512px-Logo_Posyandu.svg.png';
+        var logoSimpan = localStorage.getItem('logo_posyandu_lokal');
+        var logoUrl = (res.logo && res.logo.length > 10) ? res.logo : (logoSimpan || logoDef);
+        document.getElementById('sideLogo').src = logoUrl;
+        document.getElementById('loginLogo').src = logoUrl;
+        var fotoDef = 'https://ui-avatars.' + 'com/api/?name=' + encodeURIComponent(userAktif.nama) + '&background=0d9488&color=fff';
+        var fotoSimpan = localStorage.getItem('foto_user_' + userAktif.username);
+        var fotoUrl = (userAktif.foto && userAktif.foto.length > 10) ? userAktif.foto : (fotoSimpan || fotoDef);
+
+        document.getElementById('topUserFoto').src = fotoUrl;
+        document.getElementById('prevFotoUser').src = fotoUrl;
+        document.getElementById('sideTitle').innerText = userAktif.posyandu === 'SEMUA' ? 'POSYANDU-KEL' : userAktif.posyandu;
+        document.getElementById('loginBox').style.display = 'none';
+        document.getElementById('appBox').style.display = 'flex';
+        document.getElementById('userNama').innerText = userAktif.nama;
+        document.getElementById('userWilayah').innerText = userAktif.posyandu;
+        if (userAktif.role !== 'Admin Kelurahan') document.getElementById('navUsers').style.display = 'none';
+        else document.getElementById('boxAdminLogo').style.display = 'block';
+        ambilData();
+      } else { setLoad(false); alert(res.message); }
+    }).prosesLogin(document.getElementById('uName').value, document.getElementById('uPass').value);
+  };
+
+  var _tampilAsli = tampilkanSemua;
+  tampilkanSemua = function() {
+    _tampilAsli();
+    var balitaAktif = dataAll.Balita.filter(function(x) { var u = hitungUsiaBulan(x.Tgl_Lahir); return u === null || u < 60; });
+    var balitaLulus = dataAll.Balita.filter(function(x) { var u = hitungUsiaBulan(x.Tgl_Lahir); return u !== null && u >= 60; });
+    var totL = balitaAktif.filter(function(x) { return cekJK(x.JK, 'L'); }).length + dataAll.Lansia.filter(function(x) { return cekJK(x.JK, 'L'); }).length;
+    var totP = balitaAktif.filter(function(x) { return cekJK(x.JK, 'P'); }).length + dataAll.Lansia.filter(function(x) { return cekJK(x.JK, 'P'); }).length;
+    var totAll = totL + totP;
+    var pctL = totAll > 0 ? ((totL / totAll) * 100).toFixed(1) : 50;
+    var pctP = totAll > 0 ? ((totP / totAll) * 100).toFixed(1) : 50;
+    document.getElementById('totJK').innerText = totAll;
+    document.getElementById('barL').style.width = pctL + '%';
+    document.getElementById('barP').style.width = pctP + '%';
+    document.getElementById('txtJKL').innerText = totL + ' (' + pctL + '%)';
+    document.getElementById('txtJKP').innerText = totP + ' (' + pctP + '%)';
+
+    var tpkList = dataAll.Pendampingan_TPK || new Array();
+        var lulusL = balitaLulus.filter(function(x) { return cekJK(x.JK, 'L'); }).length;
+    var lulusP = balitaLulus.filter(function(x) { return cekJK(x.JK, 'P'); }).length;
+    document.getElementById('dLulusL').innerText = lulusL;
+    document.getElementById('dLulusP').innerText = lulusP;
+    document.getElementById('dLulus').innerText = balitaLulus.length;
+
+    var catinList = tpkList.filter(function(x) { return x.Kategori_TPK === 'CATIN'; });
+    document.getElementById('dCatinL').innerText = catinList.length;
+    document.getElementById('dCatinP').innerText = catinList.length;
+    document.getElementById('dCatin').innerText = catinList.length * 2;
+
+    document.getElementById('dTpkBumil').innerText = tpkList.filter(function(x) { return x.Kategori_TPK === 'BUMIL' || x.Kategori_TPK === 'NIFAS'; }).length;
+        var rskList = tpkList.filter(function(x) { return x.Status_Risiko === 'Berisiko Stunting'; });
+    var rskL = 0, rskP = 0;
+    rskList.forEach(function(r) {
+      if (r.Kategori_TPK === 'BADUTA') {
+        var ket = String(r.Nama_Pasangan_Ortu || '').toUpperCase();
+        if (ket.indexOf('(L)') > -1 || ket.indexOf('LAKI') > -1) rskL++;
+        else rskP++;
+      } else {
+        rskP++;
+      }
+    });
+    document.getElementById('dRisikoL').innerText = rskL;
+    document.getElementById('dRisikoP').innerText = rskP;
+    document.getElementById('dRisiko').innerText = rskList.length;
+
+
+  };
+
+  function bukaModalProfil() {
+    document.getElementById('profNama').innerText = userAktif.nama;
+    document.getElementById('profRole').innerText = userAktif.role + ' (' + userAktif.posyandu + ')';
+    document.getElementById('modalProfil').style.display = 'flex';
+  }
+
+        function prosesUploadGambar(tipe) {
+    var inp = document.getElementById(tipe === 'LOGO' ? 'inpFileLogo' : 'inpFileFoto');
+    if (!inp.files || !inp.files[0]) { alert('Pilih file gambar terlebih dahulu!'); return; }
+    var reader = new FileReader();
+    reader.onload = function(e) {
+      var img = new Image();
+      img.onload = function() {
+        var canvas = document.createElement('canvas');
+        canvas.width = 90; canvas.height = 90;
+        var ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, 90, 90);
+        var dataRingan = canvas.toDataURL('image/jpeg', 0.65);
+
+        if (tipe === 'LOGO') {
+          document.getElementById('sideLogo').src = dataRingan;
+          document.getElementById('loginLogo').src = dataRingan;
+          localStorage.setItem('logo_posyandu_lokal', dataRingan);
+        } else {
+          document.getElementById('topUserFoto').src = dataRingan;
+          document.getElementById('prevFotoUser').src = dataRingan;
+          localStorage.setItem('foto_user_' + userAktif.username, dataRingan);
+        }
+
+        setLoad(true);
+        fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'uploadGambar', tipe: tipe, username: userAktif.username, base64: dataRingan, namaFile: 'img.jpg' })
+        })
+        .then(function(r) { return r.json(); })
+        .then(function(res) {
+          setLoad(false);
+          alert('Berhasil! Logo / Foto Profil telah tersimpan dan diperbarui.');
+        })
+        .catch(function() {
+          setLoad(false);
+          alert('Foto berhasil dipasang di aplikasi perangkat ini!');
+        });
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(inp.files[0]);
+  }
+
+  // === AUTO-LOGIN SAAT OFFLINE ===
+  window.addEventListener('DOMContentLoaded', function() {
+    var sesiLama = localStorage.getItem('sesi_user_posyandu');
+    if (sesiLama && !navigator.onLine) {
+      var res = JSON.parse(sesiLama);
+      userAktif = res.user;
+      var logoSimpan = localStorage.getItem('logo_posyandu_lokal');
+      if (logoSimpan) {
+        document.getElementById('sideLogo').src = logoSimpan;
+        document.getElementById('loginLogo').src = logoSimpan;
+      }
+      var fotoSimpan = localStorage.getItem('foto_user_' + userAktif.username);
+      if (fotoSimpan) {
+        document.getElementById('topUserFoto').src = fotoSimpan;
+        document.getElementById('prevFotoUser').src = fotoSimpan;
+      }
+      document.getElementById('loginBox').style.display = 'none';
+      document.getElementById('appBox').style.display = 'flex';
+      document.getElementById('userNama').innerText = userAktif.nama + ' (Mode Offline)';
+      document.getElementById('userWilayah').innerText = userAktif.posyandu;
+      var cacheDB = localStorage.getItem('cache_db_posyandu');
+      if (cacheDB) { dataAll = JSON.parse(cacheDB); tampilkanSemua(); }
+    }
+  });
+
+
+</script>
+</body>
+</html>
