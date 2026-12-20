@@ -1764,7 +1764,7 @@ function keluarAplikasi() {
     var list = new Array();
 
     function buatNoRegOtomatis(kode, idAsli, rwTeks, indeks) {
-      if (idAsli && String(idAsli).trim() !== '' && String(idAsli).trim() !== '-') return String(idAsli).trim();
+      if (idAsli && String(idAsli).trim() !== '' && String(idAsli).trim() !== '-'&& !/-000$/.test(String(idAsli).trim())) return String(idAsli).trim();
             var angkaRW = String(rwTeks || '006').replace(/[^0-9]/g, '') || '006';
       var urut = String(indeks + 1).padStart(3, '0');
       return kode + '-' + angkaRW + '-' + urut;
