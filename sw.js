@@ -1,4 +1,4 @@
-const CACHE_NAME = 'posyandu-pondokjaya-v41';
+const CACHE_NAME = 'posyandu-pondokjaya-v42';
 
 
 
