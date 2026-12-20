@@ -1550,5 +1550,270 @@ function keluarAplikasi() {
 
 
 </script>
+  <script>
+  // === MODUL CETAK KARTU LAYANAN POSYANDU ILP - KERTAS A5 (1 ORANG 1 KARTU) ===
+  function bukaModalCetakKartuA5(jenisDefault, dataPeserta) {
+    var mod = document.getElementById('modalKartuA5');
+    if (!mod) {
+      mod = document.createElement('div');
+      mod.id = 'modalKartuA5';
+      mod.className = 'modal-bg no-print';
+      mod.innerHTML =
+        '<div class="modal-box" style="max-width:880px; width:96%;">' +
+          '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; border-bottom:1px solid #e2e8f0; padding-bottom:10px; margin-bottom:12px;">' +
+            '<h4 style="color:#581c87; margin:0;">&#129514; Cetak Kartu Layanan Posyandu ILP (Ukuran Kertas A5)</h4>' +
+            '<div style="display:flex; gap:8px;">' +
+              '<button type="button" class="btn btn-primary" style="background:#581c87;" onclick="cetakLembarKartuA5()">&#128424; Cetak / Simpan PDF (A5)</button>' +
+              '<button type="button" class="btn btn-outline" onclick="document.getElementById(\'modalKartuA5\').style.display=\'none\'">Tutup</button>' +
+            '</div>' +
+          '</div>' +
+          '<div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:10px; background:#faf5ff; padding:10px; border-radius:8px; border:1px solid #e9d5ff; margin-bottom:12px;">' +
+            '<div><label style="margin-top:0;">1. Jenis Kartu Siklus Hidup</label>' +
+              '<select id="pilJenisKartuA5" onchange="isiDaftarPesertaKartuA5()">' +
+                '<option value="BALITA">Kartu Layanan Balita</option>' +
+                '<option value="BUMIL">Kartu Layanan Ibu Hamil</option>' +
+                '<option value="CATIN">Kartu Layanan Catin</option>' +
+                '<option value="REMAJA">Kartu Layanan Remaja</option>' +
+                '<option value="LANSIA">Kartu Layanan Lansia</option>' +
+              '</select></div>' +
+            '<div><label style="margin-top:0;">2. Pilih Peserta (Cetak Ulang / Baru)</label>' +
+              '<select id="pilPesertaKartuA5" onchange="renderPreviewKartuA5()"></select></div>' +
+            '<div><label style="margin-top:0;">3. Posyandu & RW</label>' +
+              '<select id="pilPosKartuA5" onchange="renderPreviewKartuA5()"></select></div>' +
+          '</div>' +
+          '<div id="previewLembarA5" style="overflow-x:auto; background:#e2e8f0; padding:16px; border-radius:8px; display:flex; justify-content:center;"></div>' +
+        '</div>';
+      document.body.appendChild(mod);
+    }
+
+    var selPos = document.getElementById('pilPosKartuA5');
+    selPos.innerHTML = (dataAll.Posyandu || []).map(function(p) {
+      return '<option value="' + p.Nama_Posyandu + '">' + p.Nama_Posyandu + ' (' + p.RW + ')</option>';
+    }).join('');
+    if (userAktif && userAktif.posyandu && userAktif.posyandu !== 'SEMUA') {
+      selPos.value = userAktif.posyandu;
+    }
+
+    if (jenisDefault) document.getElementById('pilJenisKartuA5').value = jenisDefault;
+    window._presetKartuA5 = dataPeserta || null;
+    isiDaftarPesertaKartuA5();
+    mod.style.display = 'flex';
+  }
+
+  function isiDaftarPesertaKartuA5() {
+    var jenis = document.getElementById('pilJenisKartuA5').value;
+    var sel = document.getElementById('pilPesertaKartuA5');
+    var list = [];
+
+    if (jenis === 'BALITA') {
+      list = (dataAll.Balita || []).map(function(x) {
+        var bln = hitungUsiaBulan(x.Tgl_Lahir);
+        return {
+          reg: x.ID_Balita || '', nama: x.Nama_Anak || '', nik: x.NIK_Anak || '',
+          tgl: (x.Tgl_Lahir || '') + (bln !== null ? ' (' + bln + ' Bln)' : '') + (x.JK ? ' / ' + x.JK : ''),
+          alamat: (x.RW || '') + (x.Nama_Orang_Tua ? ' • Ortu: ' + x.Nama_Orang_Tua : ''),
+          pos: x.Posyandu || ''
+        };
+      });
+    } else if (jenis === 'BUMIL') {
+      list = (dataAll.Ibu_Hamil || []).map(function(x) {
+        return {
+          reg: x.ID_Bumil || '', nama: x.Nama_Ibu || '', nik: x.NIK || '',
+          tgl: 'UK ' + (x.Usia_Kehamilan_Minggu || '-') + ' Mgg' + (x.HPL ? ' • HPL: ' + x.HPL : ''),
+          alamat: (x.RW || '') + ' - ' + (x.Posyandu || ''),
+          pos: x.Posyandu || ''
+        };
+      });
+    } else if (jenis === 'LANSIA') {
+      list = (dataAll.Lansia || []).map(function(x) {
+        return {
+          reg: x.ID_Lansia || '', nama: x.Nama_Lansia || '', nik: x.NIK || '',
+          tgl: (x.Umur || '-') + ' Tahun' + (x.JK ? ' / ' + x.JK : ''),
+          alamat: (x.RW || '') + ' - ' + (x.Posyandu || ''),
+          pos: x.Posyandu || ''
+        };
+      });
+    } else if (jenis === 'CATIN') {
+      list = (dataAll.Pendampingan_TPK || []).filter(function(x) { return x.Kategori_TPK === 'CATIN'; }).map(function(x) {
+        return {
+          reg: x.ID_TPK || '', nama: x.Nama_Sasaran || '', nik: x.NIK_Sasaran || '',
+          tgl: x.Usia || '', alamat: x.Alamat_HP || '', pos: x.Posyandu || ''
+        };
+      });
+    }
+
+    window._listKartuA5 = list;
+    sel.innerHTML = '<option value="">-- Blangko Kosong (Siap Tulis Tangan) --</option>' +
+      list.map(function(p, i) {
+        return '<option value="' + i + '">' + p.nama + ' (NIK: ' + p.nik + ')</option>';
+      }).join('');
+
+    if (window._presetKartuA5) {
+      var idxMatch = list.findIndex(function(p) { return p.nik === window._presetKartuA5.nik && p.nama === window._presetKartuA5.nama; });
+      if (idxMatch > -1) sel.value = String(idxMatch);
+      window._presetKartuA5 = null;
+    }
+    renderPreviewKartuA5();
+  }
+
+  function renderPreviewKartuA5() {
+    var jenis = document.getElementById('pilJenisKartuA5').value;
+    var idx = document.getElementById('pilPesertaKartuA5').value;
+    var d = idx !== '' ? window._listKartuA5[idx] : null;
+    if (d && d.pos) document.getElementById('pilPosKartuA5').value = d.pos;
+
+    var posNama = document.getElementById('pilPosKartuA5').value || 'POSYANDU BELIMBING';
+    var infoPos = (dataAll.Posyandu || []).find(function(x) { return x.Nama_Posyandu === posNama; }) || { RW: 'RW 006', Ketua_Posyandu: 'Budinah' };
+
+    var tema = {
+      CATIN:  { judul: 'KARTU LAYANAN CATIN',     warna: '#be185d', muda: '#fce7f3', ikon: '&#128141;', cols: ['Tgl', 'BB / TB', 'LILA', 'Hb / TD', 'TTD / Konseling', 'Paraf'] },
+      BALITA: { judul: 'KARTU LAYANAN BALITA',    warna: '#0284c7', muda: '#e0f2fe', ikon: '&#128118;', cols: ['Tgl', 'Usia', 'BB / TB', 'LK / LILA', 'Imunisasi / Vit A / PMT', 'Paraf'] },
+      BUMIL:  { judul: 'KARTU LAYANAN IBU HAMIL', warna: '#db2777', muda: '#fce7f3', ikon: '&#129328;', cols: ['Tgl', 'UK (mgg)', 'BB / TD', 'LiLA / TFU', 'TTD / PMT / Konseling', 'Paraf'] },
+      REMAJA: { judul: 'KARTU LAYANAN REMAJA',    warna: '#0d9488', muda: '#ccfbf1', ikon: '&#129489;', cols: ['Tgl', 'BB / TB', 'IMT / TD', 'Hb / Anemia', 'TTD / Edukasi', 'Paraf'] },
+      LANSIA: { judul: 'KARTU LAYANAN LANSIA',    warna: '#ca8a04', muda: '#fef9c3', ikon: '&#129491;', cols: ['Tgl', 'BB / TD', 'Gula Darah', 'Asam Urat / Kol.', 'Konseling / Rujukan', 'Paraf'] }
+    }[jenis];
+
+    var svgLogoILP =
+      '<svg width="56" height="56" viewBox="0 0 100 100" style="flex-shrink:0;">' +
+        '<circle cx="50" cy="50" r="46" fill="#fff" stroke="' + tema.warna + '" stroke-width="5"/>' +
+        '<polygon points="50,14 60,38 86,38 65,53 73,78 50,63 27,78 35,53 14,38 40,38" fill="' + tema.muda + '" stroke="' + tema.warna + '" stroke-width="4.5" stroke-linejoin="round"/>' +
+        '<circle cx="75" cy="75" r="14" fill="#fff" stroke="' + tema.warna + '" stroke-width="3.5"/>' +
+        '<path d="M75 68 V82 M68 75 H82" stroke="' + tema.warna + '" stroke-width="4" stroke-linecap="round"/>' +
+      '</svg>';
+
+    var riwayat = d ? (dataAll.Pelayanan || []).filter(function(p) {
+      return String(p.Nama_Sasaran || '').toLowerCase() === String(d.nama || '').toLowerCase();
+    }).slice(-7) : [];
+
+    var thHTML = tema.cols.map(function(c, i) {
+      var w = i === 0 ? '13%' : (i === tema.cols.length - 1 ? '10%' : 'auto');
+      return '<th style="background:' + tema.muda + ';color:#0f172a;border:1.2px solid #475569;padding:6px 4px;font-size:10.5px;font-weight:800;text-align:center;width:' + w + ';">' + c + '</th>';
+    }).join('');
+
+    var rowsHTML = '';
+    for (var r = 0; r < 7; r++) {
+      var rv = riwayat[r];
+      rowsHTML += '<tr style="height:25px;">' +
+        '<td style="border:1.2px solid #475569;padding:3px 5px;font-size:10px;text-align:center;">' + (rv ? rv.Tanggal : '') + '</td>' +
+        '<td style="border:1.2px solid #475569;padding:3px 5px;font-size:10px;text-align:center;"></td>' +
+        '<td style="border:1.2px solid #475569;padding:3px 5px;font-size:10px;text-align:center;">' + (rv ? rv.BB_TB_Tensi : '') + '</td>' +
+        '<td style="border:1.2px solid #475569;padding:3px 5px;font-size:10px;text-align:center;"></td>' +
+        '<td style="border:1.2px solid #475569;padding:3px 5px;font-size:10px;">' + (rv ? rv.Jenis_Layanan : '') + '</td>' +
+        '<td style="border:1.2px solid #475569;padding:3px 5px;font-size:10px;"></td>' +
+      '</tr>';
+    }
+
+    document.getElementById('previewLembarA5').innerHTML =
+      '<div id="kartuA5PrintBox" style="width:198mm;min-height:136mm;background:#fff;border:2.5px solid #1e293b;border-radius:16px;position:relative;overflow:hidden;box-shadow:0 8px 24px rgba(0,0,0,0.15);display:flex;flex-direction:column;justify-content:space-between;">' +
+        '<div style="position:absolute;top:0;left:0;width:105px;height:82px;background:#581c87;border-bottom-right-radius:85px;z-index:0;"></div>' +
+        '<div style="position:relative;z-index:1;padding:14px 20px 8px 18px;">' +
+          '<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">' +
+            '<div style="display:flex;align-items:center;gap:12px;">' +
+              svgLogoILP +
+              '<div>' +
+                '<div style="font-size:17px;font-weight:900;color:#1e293b;letter-spacing:0.3px;">' + posNama.toUpperCase() + ' ' + infoPos.RW + '</div>' +
+                '<div style="font-size:10px;font-weight:700;color:#475569;margin-top:2px;">KEL. PONDOK JAYA &bull; KEC. CIPAYUNG &bull; KOTA DEPOK</div>' +
+              '</div>' +
+            '</div>' +
+            '<div style="border:1.5px solid #64748b;border-radius:8px;padding:6px 12px;min-width:165px;background:#f8fafc;">' +
+              '<div style="font-size:10px;font-weight:700;color:#475569;">No. Register:</div>' +
+              '<div style="font-size:12px;font-weight:800;color:#0f172a;min-height:16px;">' + (d && d.reg ? d.reg : '') + '</div>' +
+            '</div>' +
+          '</div>' +
+          '<div style="height:4px;background:' + tema.warna + ';border-radius:4px;margin:10px 0 8px;"></div>' +
+          '<div style="display:flex;align-items:center;gap:12px;margin-bottom:8px;">' +
+            '<div style="width:42px;height:42px;border-radius:50%;background:' + tema.muda + ';border:2px solid ' + tema.warna + ';display:flex;align-items:center;justify-content:center;font-size:20px;">' + tema.ikon + '</div>' +
+            '<div>' +
+              '<div style="font-size:16px;font-weight:900;color:' + tema.warna + ';letter-spacing:0.4px;">' + tema.judul + '</div>' +
+              '<div style="font-size:10.5px;font-weight:700;color:#475569;">INTEGRASI LAYANAN PRIMER</div>' +
+            '</div>' +
+          '</div>' +
+          '<table style="width:100%;border-collapse:collapse;font-size:11px;margin-bottom:8px;">' +
+            '<tr>' +
+              '<td style="width:9%;font-weight:700;padding:3px 0;">Nama:</td>' +
+              '<td style="width:43%;border-bottom:1px solid #64748b;font-weight:700;padding:3px 4px;">' + (d ? d.nama : '') + '</td>' +
+              '<td style="width:7%;font-weight:700;padding:3px 0 3px 12px;">NIK:</td>' +
+              '<td style="width:41%;border-bottom:1px solid #64748b;font-weight:700;padding:3px 4px;">' + (d ? d.nik : '') + '</td>' +
+            '</tr>' +
+            '<tr>' +
+              '<td style="font-weight:700;padding:4px 0;">Tgl Lahir:</td>' +
+              '<td style="border-bottom:1px solid #64748b;font-weight:600;padding:4px 4px;">' + (d ? d.tgl : '') + '</td>' +
+              '<td style="font-weight:700;padding:4px 0 4px 12px;">Alamat/RT:</td>' +
+              '<td style="border-bottom:1px solid #64748b;font-weight:600;padding:4px 4px;">' + (d ? d.alamat : '') + '</td>' +
+            '</tr>' +
+          '</table>' +
+          '<table style="width:100%;border-collapse:collapse;">' +
+            '<thead><tr>' + thHTML + '</tr></thead>' +
+            '<tbody>' + rowsHTML + '</tbody>' +
+          '</table>' +
+        '</div>' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 20px 10px;font-size:10px;color:#334155;border-top:1px solid #e2e8f0;background:#f8fafc;">' +
+          '<span>Integrasi Layanan Primer (ILP) - ' + posNama + ' ' + infoPos.RW + '</span>' +
+          '<b>Ketua Posyandu: ' + (infoPos.Ketua_Posyandu || 'Budinah') + '</b>' +
+        '</div>' +
+      '</div>';
+  }
+
+  function cetakLembarKartuA5() {
+    var isi = document.getElementById('kartuA5PrintBox').outerHTML;
+    var win = window.open('', '', 'width=950,height=680');
+    win.document.write(
+      '<html><head><title>Cetak Kartu Layanan ILP (A5)</title>' +
+      '<style>*{box-sizing:border-box;font-family:Arial,sans-serif;-webkit-print-color-adjust:exact !important;print-color-adjust:exact !important;}body{margin:0;padding:6mm;display:flex;justify-content:center;align-items:center;}@media print{@page{size:A5 landscape;margin:0;}}</style>' +
+      '</head><body>' + isi + '</body></html>'
+    );
+    win.document.close();
+    win.focus();
+    setTimeout(function() { win.print(); }, 400);
+  }
+
+  (function pasangTombolKartuA5() {
+    var secSas = document.getElementById('sec-sasaran');
+    if (secSas && !document.getElementById('btnCetakKartuA5Sasaran')) {
+      var hdrSas = secSas.querySelector('#lblSasaran').parentElement;
+      var btnS = document.createElement('button');
+      btnS.id = 'btnCetakKartuA5Sasaran';
+      btnS.type = 'button';
+      btnS.className = 'btn';
+      btnS.style.cssText = 'background:#581c87;color:#fff;';
+      btnS.innerHTML = '&#129514; Cetak Kartu Layanan (A5)';
+      btnS.onclick = function() {
+        var mapKat = { Balita: 'BALITA', Ibu_Hamil: 'BUMIL', Ibu_Menyusui: 'BUMIL', Lansia: 'LANSIA' };
+        bukaModalCetakKartuA5(mapKat[sasaranAktif] || 'BALITA');
+      };
+      hdrSas.querySelector('div').insertBefore(btnS, hdrSas.querySelector('button'));
+    }
+
+    var secPel = document.getElementById('sec-pelayanan');
+    if (secPel && !document.getElementById('btnCetakKartuA5Pelayanan')) {
+      var hdrPel = secPel.querySelector('h4').parentElement;
+      var boxBtn = document.createElement('div');
+      boxBtn.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;';
+      var btnAdd = hdrPel.querySelector('button');
+      var btnP = document.createElement('button');
+      btnP.id = 'btnCetakKartuA5Pelayanan';
+      btnP.type = 'button';
+      btnP.className = 'btn';
+      btnP.style.cssText = 'background:#581c87;color:#fff;';
+      btnP.innerHTML = '&#129514; Cetak Kartu Layanan (A5)';
+      btnP.onclick = function() { bukaModalCetakKartuA5('BALITA'); };
+      boxBtn.appendChild(btnP);
+      boxBtn.appendChild(btnAdd);
+      hdrPel.appendChild(boxBtn);
+    }
+  })();
+
+  var _bukaKartuAsli = bukaKartu;
+  bukaKartu = function(rowIndex) {
+    var list = dataAll[sasaranAktif] || new Array();
+    var item = list.find(function(x) { return x._rowIndex === rowIndex; });
+    if (!item) return;
+    if (sasaranAktif === 'Balita') bukaModalCetakKartuA5('BALITA', { nama: item.Nama_Anak, nik: item.NIK_Anak });
+    else if (sasaranAktif === 'Ibu_Hamil') bukaModalCetakKartuA5('BUMIL', { nama: item.Nama_Ibu, nik: item.NIK });
+    else if (sasaranAktif === 'Lansia') bukaModalCetakKartuA5('LANSIA', { nama: item.Nama_Lansia, nik: item.NIK });
+    else _bukaKartuAsli(rowIndex);
+  };
+</script>
+
 </body>
 </html>
