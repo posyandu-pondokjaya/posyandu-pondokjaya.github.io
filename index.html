@@ -1758,40 +1758,51 @@ function keluarAplikasi() {
     mod.style.display = 'flex';
   }
 
-  function isiDaftarPesertaKartuA5() {
+    function isiDaftarPesertaKartuA5() {
     var jenis = document.getElementById('pilJenisKartuA5').value;
     var sel = document.getElementById('pilPesertaKartuA5');
     var list = new Array();
 
+    function buatNoRegOtomatis(kode, idAsli, rwTeks, indeks) {
+      if (idAsli && String(idAsli).trim() !== '' && String(idAsli).trim() !== '-') return String(idAsli).trim();
+      var angkaRW = String(rwTeks || '000').replace(/[^0-9]/g, '') || '000';
+      var urut = String(indeks + 1).padStart(3, '0');
+      return kode + '-' + angkaRW + '-' + urut;
+    }
+
     if (jenis === 'BALITA') {
-      list = (dataAll.Balita || new Array()).map(function(x) {
+      list = (dataAll.Balita || new Array()).map(function(x, i) {
         var bln = hitungUsiaBulan(x.Tgl_Lahir);
         return {
-          reg: x.ID_Balita || '', nama: x.Nama_Anak || '', nik: x.NIK_Anak || '',
+          reg: buatNoRegOtomatis('BAL', x.ID_Balita, x.RW, i),
+          nama: x.Nama_Anak || '', nik: x.NIK_Anak || '',
           tgl: (x.Tgl_Lahir || '') + (bln !== null ? ' (' + bln + ' Bln)' : ''),
           extra: x.Nama_Orang_Tua || '', alamat: (x.RW || '') + ' - ' + (x.Posyandu || ''), pos: x.Posyandu || ''
         };
       });
     } else if (jenis === 'BUMIL') {
-      list = (dataAll.Ibu_Hamil || new Array()).map(function(x) {
+      list = (dataAll.Ibu_Hamil || new Array()).map(function(x, i) {
         return {
-          reg: x.ID_Bumil || '', nama: x.Nama_Ibu || '', nik: x.NIK || '',
+          reg: buatNoRegOtomatis('BML', x.ID_Bumil, x.RW, i),
+          nama: x.Nama_Ibu || '', nik: x.NIK || '',
           tgl: 'UK ' + (x.Usia_Kehamilan_Minggu || '-') + ' Minggu',
           extra: '-', alamat: (x.RW || '') + ' - ' + (x.Posyandu || ''), pos: x.Posyandu || ''
         };
       });
     } else if (jenis === 'LANSIA') {
-      list = (dataAll.Lansia || new Array()).map(function(x) {
+      list = (dataAll.Lansia || new Array()).map(function(x, i) {
         return {
-          reg: x.ID_Lansia || '', nama: x.Nama_Lansia || '', nik: x.NIK || '',
+          reg: buatNoRegOtomatis('LNS', x.ID_Lansia, x.RW, i),
+          nama: x.Nama_Lansia || '', nik: x.NIK || '',
           tgl: (x.Umur || '-') + ' Tahun',
           extra: '-', alamat: (x.RW || '') + ' - ' + (x.Posyandu || ''), pos: x.Posyandu || ''
         };
       });
     } else if (jenis === 'CATIN') {
-      list = (dataAll.Pendampingan_TPK || new Array()).filter(function(x) { return x.Kategori_TPK === 'CATIN'; }).map(function(x) {
+      list = (dataAll.Pendampingan_TPK || new Array()).filter(function(x) { return x.Kategori_TPK === 'CATIN'; }).map(function(x, i) {
         return {
-          reg: x.ID_TPK || '', nama: x.Nama_Sasaran || '', nik: x.NIK_Sasaran || '',
+          reg: buatNoRegOtomatis('CTN', x.ID_TPK, x.RW, i),
+          nama: x.Nama_Sasaran || '', nik: x.NIK_Sasaran || '',
           tgl: x.Usia || '', extra: x.Alamat_HP || '', alamat: x.Alamat_HP || '', pos: x.Posyandu || ''
         };
       });
@@ -1806,7 +1817,7 @@ function keluarAplikasi() {
     list.forEach(function(p, i) {
       var opt = document.createElement('option');
       opt.value = String(i);
-      opt.textContent = p.nama + ' (NIK: ' + p.nik + ')';
+      opt.textContent = p.nama + ' (Reg: ' + p.reg + ')';
       sel.appendChild(opt);
     });
 
@@ -1817,6 +1828,7 @@ function keluarAplikasi() {
     }
     renderPreviewKartuA5();
   }
+
 
   function buatHeaderWaveKartu(tema, logoEl, judulPos, rw, regNo) {
     var box = buatElemen('div', 'position:relative;padding:12px 20px 28px 18px;overflow:hidden;');
