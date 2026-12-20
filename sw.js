@@ -1,4 +1,5 @@
-const CACHE_NAME = 'posyandu-pondokjaya-v27';
+const CACHE_NAME = 'posyandu-pondokjaya-v28';
+
 
 const ASSETS = [
   './',
