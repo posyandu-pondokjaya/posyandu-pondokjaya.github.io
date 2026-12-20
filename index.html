@@ -2812,14 +2812,16 @@ function keluarAplikasi() {
     setTimeout(function() { w.print(); }, 400);
   }
 
-  (function pasangPanelGrafikKelurahan() {
+    (function pasangPanelGrafikKelurahan() {
     var targetDash = null;
-    document.querySelectorAll('h4, h3').forEach(function(h) {
-      if (h.textContent.indexOf('Grafik Kunjungan & Layanan') > -1) {
-        targetDash = h.closest('.section') || h.parentElement.parentElement;
+    document.querySelectorAll('h4, h3, b, div').forEach(function(el) {
+      if (!targetDash && el.textContent && el.textContent.trim() === 'Rasio Jenis Kelamin (Balita Aktif & Lansia)') {
+        var gridBawah = el.closest('.card') ? el.closest('.card').parentElement : null;
+        if (gridBawah && gridBawah.parentElement) targetDash = gridBawah.parentElement;
       }
     });
     if (!targetDash || document.getElementById('cardGrafikKelurahan13')) return;
+
 
     var card = buatElV41('div', 'margin-top:16px;');
     card.id = 'cardGrafikKelurahan13';
