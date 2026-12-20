@@ -1899,6 +1899,180 @@ function keluarAplikasi() {
     wadah.innerHTML = '';
     var printBox = buatElemen('div', 'width:202mm;margin:0 auto;');
     printBox.id = 'kartuA5PrintBox';
+    var lbl1 = buatElemen('div', 'font-size:11px;font-weight:800;color:#475569;margin-bottom:6px;', 'HALAMAN 1: COVER DEPAN KARTU (KERTAS A5)');
+    lbl1.className = 'no-print';
+    printBox.appendChild(lbl1);
+
+    var card1 = buatElemen('div', 'width:202mm;height:140mm;background:#fff;border:2.5px solid ' + tema.utama + ';border-radius:18px;overflow:hidden;box-shadow:0 8px 24px rgba(0,0,0,0.14);display:flex;flex-direction:column;justify-content:space-between;margin-bottom:18px;');
+    card1.className = 'kartu-a5-page';
+    card1.appendChild(buatHeaderWaveKartu(tema, buatLogoPosyanduEl(posNama, tema), judulPos, infoPos.RW, d ? d.reg : ''));
+
+    var tengah1 = buatElemen('div', 'text-align:center;padding:0 24px;');
+    var ikonWrap1 = buatElemen('div', 'display:inline-block;margin-bottom:2px;');
+    ikonWrap1.appendChild(buatIkonSiklusEl(jenis, tema.utama, tema.muda, 92));
+    tengah1.appendChild(ikonWrap1);
+    tengah1.appendChild(buatElemen('div', 'font-size:20px;font-weight:900;color:' + tema.gelap + ';letter-spacing:0.4px;', tema.judul));
+    if (tema.sub) {
+      tengah1.appendChild(buatElemen('div', 'font-size:17px;font-weight:900;color:' + tema.gelap + ';margin-top:1px;', tema.sub));
+    }
+    tengah1.appendChild(buatElemen('div', 'font-size:11.5px;font-weight:800;color:#1e293b;margin-top:3px;line-height:1.3;', 'INTEGRASI LAYANAN PRIMER (ILP)<br>SIKLUS HIDUP'));
+    card1.appendChild(tengah1);
+
+    var boxBio = buatElemen('div', 'margin:4px 26px 8px;border:1.6px solid ' + tema.utama + ';border-radius:12px;padding:10px 16px;background:#fff;display:grid;grid-template-columns:1fr 1fr;column-gap:22px;');
+    var kolKiri = buatElemen('div');
+    kolKiri.appendChild(buatBarisGaris(tema.lblNama, d ? d.nama : ''));
+    kolKiri.appendChild(buatBarisGaris('Tgl Lahir', d ? d.tgl : ''));
+    kolKiri.appendChild(buatBarisGaris('Alamat/RT', d ? d.alamat : ''));
+
+    var kolKanan = buatElemen('div');
+    kolKanan.appendChild(buatBarisGaris('NIK', d ? d.nik : ''));
+    kolKanan.appendChild(buatBarisGaris(tema.lblExtra, d ? d.extra : ''));
+
+    boxBio.appendChild(kolKiri);
+    boxBio.appendChild(kolKanan);
+    card1.appendChild(boxBio);
+    card1.appendChild(buatFooterKartu(tema, posNama, infoPos.RW, infoPos.Ketua_Posyandu));
+    printBox.appendChild(card1);
+
+    var lbl2 = buatElemen('div', 'font-size:11px;font-weight:800;color:#475569;margin-bottom:6px;', 'HALAMAN 2: HALAMAN BELAKANG / CATATAN KUNJUNGAN (KERTAS A5)');
+    lbl2.className = 'no-print';
+    printBox.appendChild(lbl2);
+
+    var card2 = buatElemen('div', 'width:202mm;height:140mm;background:#fff;border:2.5px solid ' + tema.utama + ';border-radius:18px;overflow:hidden;box-shadow:0 8px 24px rgba(0,0,0,0.14);display:flex;flex-direction:column;justify-content:space-between;');
+    card2.className = 'kartu-a5-page';
+    card2.appendChild(buatHeaderWaveKartu(tema, buatLogoPosyanduEl(posNama, tema), judulPos, infoPos.RW, d ? d.reg : ''));
+
+    var body2 = buatElemen('div', 'padding:0 24px 6px;flex:1;');
+    var judul2 = buatElemen('div', 'display:flex;align-items:center;gap:12px;margin-bottom:6px;');
+    judul2.appendChild(buatIkonSiklusEl(jenis, tema.utama, tema.muda, 46));
+    var jTeks2 = buatElemen('div');
+    jTeks2.appendChild(buatElemen('div', 'font-size:17px;font-weight:900;color:' + tema.utama + ';letter-spacing:0.3px;', tema.judul));
+    jTeks2.appendChild(buatElemen('div', 'font-size:11px;font-weight:800;color:#1e293b;', 'INTEGRASI LAYANAN PRIMER'));
+    judul2.appendChild(jTeks2);
+    body2.appendChild(judul2);
+
+    var bio2 = buatElemen('div', 'display:grid;grid-template-columns:1fr 1fr;column-gap:22px;margin-bottom:6px;');
+    var b2Kiri = buatElemen('div');
+    b2Kiri.appendChild(buatBarisGaris('Nama', d ? d.nama : ''));
+    b2Kiri.appendChild(buatBarisGaris('Tgl Lahir', d ? d.tgl : ''));
+    var b2Kanan = buatElemen('div');
+    b2Kanan.appendChild(buatBarisGaris('NIK', d ? d.nik : ''));
+    b2Kanan.appendChild(buatBarisGaris('Alamat/RT', d ? d.alamat : ''));
+    bio2.appendChild(b2Kiri);
+    bio2.appendChild(b2Kanan);
+    body2.appendChild(bio2);
+
+    var tbl = buatElemen('table', 'width:100%;border-collapse:collapse;border:1.5px solid ' + tema.utama + ';');
+    var thead = document.createElement('thead');
+    var trH = document.createElement('tr');
+    tema.cols.forEach(function(c, i) {
+      var w = i === 0 ? '13%' : (i === tema.cols.length - 1 ? '11%' : 'auto');
+      var th = buatElemen('th', 'background:' + tema.muda + ';color:#0f172a;border:1.2px solid ' + tema.utama + ';padding:6px 4px;font-size:10.5px;font-weight:800;text-align:center;width:' + w + ';', c);
+      trH.appendChild(th);
+    });
+    thead.appendChild(trH);
+    tbl.appendChild(thead);
+
+    var riwayat = d ? (dataAll.Pelayanan || new Array()).filter(function(p) {
+      return String(p.Nama_Sasaran || '').toLowerCase() === String(d.nama || '').toLowerCase();
+    }).slice(-6) : new Array();
+
+    var tbody = document.createElement('tbody');
+    for (var r = 0; r < 6; r++) {
+      var rv = riwayat[r];
+      var tr = buatElemen('tr', 'height:24px;');
+      var isiKol = [
+        rv ? rv.Tanggal : '',
+        '',
+        rv ? rv.BB_TB_Tensi : '',
+        '',
+        rv ? rv.Jenis_Layanan : '',
+        ''
+      ];
+      isiKol.forEach(function(val, idxCol) {
+        var td = buatElemen('td', 'border:1.2px solid ' + tema.utama + ';padding:3px 5px;font-size:10px;' + (idxCol < 4 ? 'text-align:center;' : ''), val);
+        tr.appendChild(td);
+      });
+      tbody.appendChild(tr);
+    }
+    tbl.appendChild(tbody);
+    body2.appendChild(tbl);
+    card2.appendChild(body2);
+
+    card2.appendChild(buatFooterKartu(tema, posNama, infoPos.RW, infoPos.Ketua_Posyandu));
+    printBox.appendChild(card2);
+
+    wadah.appendChild(printBox);
+  }
+
+  function cetakLembarKartuA5() {
+    var isi = document.getElementById('kartuA5PrintBox').innerHTML;
+    var win = window.open('', '', 'width=960,height=700');
+    var cssPrint = '*{box-sizing:border-box;font-family:Arial,sans-serif;-webkit-print-color-adjust:exact !important;print-color-adjust:exact !important;}' +
+      'body{margin:0;padding:0;background:#fff;}' +
+      '.no-print{display:none !important;}' +
+      '.kartu-a5-page{page-break-after:always;margin:4mm auto !important;box-shadow:none !important;}' +
+      '.kartu-a5-page:last-child{page-break-after:auto;}' +
+      '@media print{@page{size:A5 landscape;margin:0;}}';
+    var doc = win.document;
+    doc.open();
+    doc.write('<!DOCTYPE html><html><head><title>Cetak Kartu Layanan ILP (A5)</title></head><body></body></html>');
+    doc.close();
+    var st = doc.createElement('style');
+    st.textContent = cssPrint;
+    doc.head.appendChild(st);
+    doc.body.innerHTML = isi;
+    win.focus();
+    setTimeout(function() { win.print(); }, 400);
+  }
+
+  (function pasangTombolKartuA5() {
+    var secSas = document.getElementById('sec-sasaran');
+    if (secSas && !document.getElementById('btnCetakKartuA5Sasaran')) {
+      var hdrSas = secSas.querySelector('#lblSasaran').parentElement;
+      var btnS = document.createElement('button');
+      btnS.id = 'btnCetakKartuA5Sasaran';
+      btnS.type = 'button';
+      btnS.className = 'btn';
+      btnS.style.cssText = 'background:#581c87;color:#fff;';
+      btnS.innerHTML = '&#129514; Cetak Kartu Layanan (A5)';
+      btnS.onclick = function() {
+        var mapKat = { Balita: 'BALITA', Ibu_Hamil: 'BUMIL', Ibu_Menyusui: 'BUMIL', Lansia: 'LANSIA' };
+        bukaModalCetakKartuA5(mapKat[sasaranAktif] || 'BALITA');
+      };
+      hdrSas.querySelector('div').insertBefore(btnS, hdrSas.querySelector('button'));
+    }
+
+    var secPel = document.getElementById('sec-pelayanan');
+    if (secPel && !document.getElementById('btnCetakKartuA5Pelayanan')) {
+      var hdrPel = secPel.querySelector('h4').parentElement;
+      var boxBtn = document.createElement('div');
+      boxBtn.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;';
+      var btnAdd = hdrPel.querySelector('button');
+      var btnP = document.createElement('button');
+      btnP.id = 'btnCetakKartuA5Pelayanan';
+      btnP.type = 'button';
+      btnP.className = 'btn';
+      btnP.style.cssText = 'background:#581c87;color:#fff;';
+      btnP.innerHTML = '&#129514; Cetak Kartu Layanan (A5)';
+      btnP.onclick = function() { bukaModalCetakKartuA5('BALITA'); };
+      boxBtn.appendChild(btnP);
+      boxBtn.appendChild(btnAdd);
+      hdrPel.appendChild(boxBtn);
+    }
+  })();
+
+  var _bukaKartuAsli = bukaKartu;
+  bukaKartu = function(rowIndex) {
+    var list = dataAll[sasaranAktif] || new Array();
+    var item = list.find(function(x) { return x._rowIndex === rowIndex; });
+    if (!item) return;
+    if (sasaranAktif === 'Balita') bukaModalCetakKartuA5('BALITA', { nama: item.Nama_Anak, nik: item.NIK_Anak });
+    else if (sasaranAktif === 'Ibu_Hamil') bukaModalCetakKartuA5('BUMIL', { nama: item.Nama_Ibu, nik: item.NIK });
+    else if (sasaranAktif === 'Lansia') bukaModalCetakKartuA5('LANSIA', { nama: item.Nama_Lansia, nik: item.NIK });
+    else _bukaKartuAsli(rowIndex);
+  };
+</script>
 
 
 
