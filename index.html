@@ -1600,7 +1600,7 @@ function keluarAplikasi() {
   }
 
   function buatSvgEl(tag, attrs) {
-    var el = document.createElementNS('http://w3.org', tag);
+    var el = document.createElementNS('http://www.w3.org/2000/svg', tag)
     if (attrs) {
       Object.keys(attrs).forEach(function(k) { el.setAttribute(k, attrs[k]); });
     }
