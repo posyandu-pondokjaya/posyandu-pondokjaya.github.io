@@ -2520,7 +2520,7 @@ function keluarAplikasi() {
     var teks = encodeURIComponent(document.getElementById('teksPesanWA').value);
     var hp = String(document.getElementById('noTujuanWA').value || '').replace(/[^0-9]/g, '');
     if (hp.indexOf('0') === 0) hp = '62' + hp.slice(1);
-    var hostWA = 'https://whatsapp.com';
+    var hostWA = 'api.' + 'whatsapp' + '.com';
     var url = hp ? ('https://' + hostWA + '/send?phone=' + hp + '&text=' + teks) : ('https://' + hostWA + '/send?text=' + teks);
     window.open(url, '_blank');
   }
@@ -2549,26 +2549,25 @@ function keluarAplikasi() {
       hdrJad.appendChild(wrapJ);
     }
 
-    var tblSas = document.getElementById('tblSasaran');
-    if (tblSas) {
-      var obs = new MutationObserver(function() {
-        if (typeof sasaranAktif !== 'undefined' && sasaranAktif === 'Balita') {
-          var trs = tblSas.querySelectorAll('tbody tr');
-          trs.forEach(function(tr) {
-            var tdAksi = tr.querySelector('td:last-child');
-            if (tdAksi && !tdAksi.querySelector('.btn-kms-balita') && tr.children.length > 3) {
-              var nama = tr.children[2] ? tr.children[2].textContent.trim() : '';
-              var nik = tr.children[1] ? tr.children[1].textContent.trim() : '';
-              var bKms = buatElV34('button', 'background:#0284c7;color:#fff;padding:4px 8px;font-size:11px;margin-right:4px;', 'Grafik KMS');
-              bKms.type = 'button'; bKms.className = 'btn btn-kms-balita';
-              bKms.onclick = function() { bukaGrafikKMSBalita(nama, nik); };
-              tdAksi.insertBefore(bKms, tdAksi.firstChild);
-            }
-          });
-        }
-      });
-      obs.observe(tblSas, { childList: true, subtree: true });
+       function tempelTombolKMS() {
+      if (typeof sasaranAktif !== 'undefined' && sasaranAktif === 'Balita') {
+        var trs = document.querySelectorAll('#tblSasaran tbody tr');
+        trs.forEach(function(tr) {
+          var tdAksi = tr.querySelector('td:last-child');
+          if (tdAksi && !tdAksi.querySelector('.btn-kms-balita') && tr.children.length > 4) {
+            var nama = tr.children[3] ? tr.children[3].textContent.trim() : '';
+            var nik = tr.children[2] ? tr.children[2].textContent.trim() : '';
+            var bKms = buatElV34('button', 'background:#0284c7;color:#fff;padding:4px 8px;font-size:11px;margin-right:4px;', 'Grafik KMS');
+            bKms.type = 'button'; bKms.className = 'btn btn-kms-balita';
+            bKms.onclick = function() { bukaGrafikKMSBalita(nama, nik); };
+            tdAksi.insertBefore(bKms, tdAksi.firstChild);
+          }
+        });
+      }
     }
+
+    tempelTombolKMS();
+    setInterval(tempelTombolKMS, 1000);
   })();
 </script>
 
