@@ -2551,7 +2551,7 @@ function keluarAplikasi() {
 
        function tempelTombolKMS() {
       if (typeof sasaranAktif !== 'undefined' && sasaranAktif === 'Balita') {
-        var trs = document.querySelectorAll('#tblSasaran tbody tr');
+        var trs = document.querySelectorAll('#sec-sasaran table tbody tr');
         trs.forEach(function(tr) {
           var tdAksi = tr.querySelector('td:last-child');
           if (tdAksi && !tdAksi.querySelector('.btn-kms-balita') && tr.children.length > 4) {
