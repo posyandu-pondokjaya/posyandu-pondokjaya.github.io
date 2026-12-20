@@ -1,9 +1,10 @@
-const CACHE_NAME = 'posyandu-pondokjaya-v25';
+const CACHE_NAME = 'posyandu-pondokjaya-v26';
 
 const ASSETS = [
   './',
   './index.html',
-  './manifest.json'
+  './manifest.json',
+  'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js'
 ];
 
 self.addEventListener('install', event => {
@@ -30,7 +31,6 @@ self.addEventListener('activate', event => {
 self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET') return;
 
-  // Network-First: Selalu ambil versi terbaru jika online, gunakan cache hanya saat offline
   event.respondWith(
     fetch(event.request)
       .then(networkResponse => {
