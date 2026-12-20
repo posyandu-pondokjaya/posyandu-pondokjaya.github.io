@@ -2812,58 +2812,69 @@ function keluarAplikasi() {
     setTimeout(function() { w.print(); }, 400);
   }
 
-    (function pasangPanelGrafikKelurahan() {
-    var targetDash = null;
-    document.querySelectorAll('h4, h3, b, div').forEach(function(el) {
-      if (!targetDash && el.textContent && el.textContent.trim() === 'Rasio Jenis Kelamin (Balita Aktif & Lansia)') {
-        var gridBawah = el.closest('.card') ? el.closest('.card').parentElement : null;
-        if (gridBawah && gridBawah.parentElement) targetDash = gridBawah.parentElement;
-      }
-    });
-    if (!targetDash || document.getElementById('cardGrafikKelurahan13')) return;
+      (function pasangPanelGrafikKelurahan() {
+    function cobaTempelGrafik() {
+      if (document.getElementById('cardGrafikKelurahan13')) return;
+      var judulEl = null;
+      document.querySelectorAll('h1,h2,h3,h4,h5,b,strong,div').forEach(function(el) {
+        if (!judulEl && el.children.length === 0 && el.textContent && el.textContent.trim().indexOf('Rasio Jenis Kelamin') === 0) {
+          judulEl = el;
+        }
+      });
+      if (!judulEl) return;
 
+      // Naik ke pembungkus grid 2 kolom di bagian bawah Dashboard
+      var kotakKiri = judulEl.parentElement;
+      var gridBawah = kotakKiri ? kotakKiri.parentElement : null;
+      var targetDash = (gridBawah && gridBawah.parentElement) ? gridBawah.parentElement : kotakKiri;
+      if (!targetDash) return;
 
-    var card = buatElV41('div', 'margin-top:16px;');
-    card.id = 'cardGrafikKelurahan13';
-    card.className = 'card';
+      var card = buatElV41('div', 'margin-top:16px;background:#fff;border-radius:12px;padding:16px;border:1px solid #e2e8f0;box-shadow:0 2px 8px rgba(0,0,0,0.04);');
+      card.id = 'cardGrafikKelurahan13';
+      card.className = 'card';
 
-    var hdr = buatElV41('div', 'display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;border-bottom:1px solid #e2e8f0;padding-bottom:10px;margin-bottom:12px;');
-    hdr.appendChild(buatElV41('h4', 'color:#1e3a8a;margin:0;', 'Grafik Perbandingan Cakupan D/S & Risiko Stunting (13 Posyandu Kel. Pondok Jaya)'));
+      var hdr = buatElV41('div', 'display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;border-bottom:1px solid #e2e8f0;padding-bottom:10px;margin-bottom:12px;');
+      hdr.appendChild(buatElV41('h4', 'color:#1e3a8a;margin:0;', 'Grafik Perbandingan Cakupan D/S & Risiko Stunting (13 Posyandu Kel. Pondok Jaya)'));
 
-    var ctrl = buatElV41('div', 'display:flex;gap:8px;align-items:center;flex-wrap:wrap;');
-    ctrl.className = 'no-print';
-    var inpBln = document.createElement('input');
-    inpBln.type = 'month';
-    inpBln.id = 'fltBlnGrafikKel';
-    inpBln.style.cssText = 'padding:6px 10px;border:1px solid #cbd5e1;border-radius:8px;';
-    inpBln.onchange = renderGrafikKelurahan13Posyandu;
+      var ctrl = buatElV41('div', 'display:flex;gap:8px;align-items:center;flex-wrap:wrap;');
+      ctrl.className = 'no-print';
+      var inpBln = document.createElement('input');
+      inpBln.type = 'month';
+      inpBln.id = 'fltBlnGrafikKel';
+      inpBln.style.cssText = 'padding:6px 10px;border:1px solid #cbd5e1;border-radius:8px;';
+      inpBln.onchange = renderGrafikKelurahan13Posyandu;
 
-    var btnAllBln = buatElV41('button', 'padding:7px 10px;', 'Semua Bulan');
-    btnAllBln.type = 'button'; btnAllBln.className = 'btn btn-outline';
-    btnAllBln.onclick = function() {
-      document.getElementById('fltBlnGrafikKel').value = '';
+      var btnAllBln = buatElV41('button', 'padding:7px 10px;', 'Semua Bulan');
+      btnAllBln.type = 'button'; btnAllBln.className = 'btn btn-outline';
+      btnAllBln.onclick = function() {
+        document.getElementById('fltBlnGrafikKel').value = '';
+        renderGrafikKelurahan13Posyandu();
+      };
+
+      var btnPrt = buatElV41('button', 'background:#1e3a8a;color:#fff;padding:7px 12px;', 'Cetak Grafik Kelurahan');
+      btnPrt.type = 'button'; btnPrt.className = 'btn btn-primary';
+      btnPrt.onclick = cetakGrafikKelurahan;
+
+      ctrl.appendChild(inpBln);
+      ctrl.appendChild(btnAllBln);
+      ctrl.appendChild(btnPrt);
+      hdr.appendChild(ctrl);
+      card.appendChild(hdr);
+
+      var wadah = buatElV41('div');
+      wadah.id = 'wadahGrafikKelurahan13';
+      card.appendChild(wadah);
+
+      targetDash.appendChild(card);
       renderGrafikKelurahan13Posyandu();
-    };
+    }
 
-    var btnPrt = buatElV41('button', 'background:#1e3a8a;color:#fff;padding:7px 12px;', 'Cetak Grafik Kelurahan');
-    btnPrt.type = 'button'; btnPrt.className = 'btn btn-primary';
-    btnPrt.onclick = cetakGrafikKelurahan;
-
-    ctrl.appendChild(inpBln);
-    ctrl.appendChild(btnAllBln);
-    ctrl.appendChild(btnPrt);
-    hdr.appendChild(ctrl);
-    card.appendChild(hdr);
-
-    var wadah = buatElV41('div');
-    wadah.id = 'wadahGrafikKelurahan13';
-    card.appendChild(wadah);
-
-    targetDash.appendChild(card);
-    renderGrafikKelurahan13Posyandu();
+    cobaTempelGrafik();
+    setInterval(cobaTempelGrafik, 1000);
     setInterval(renderGrafikKelurahan13Posyandu, 3500);
   })();
 </script>
+
 
 
 </body>
