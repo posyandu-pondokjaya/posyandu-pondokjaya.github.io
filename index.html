@@ -2584,6 +2584,211 @@ function keluarAplikasi() {
   })();
 </script>
 
+<script>
+  // === PAKET FITUR V41: GRAFIK PERBANDINGAN CAKUPAN D/S & STUNTING 13 POSYANDU ===
+  function buatElV41(tag, css, teks) {
+    var el = document.createElement(tag);
+    if (css) el.style.cssText = css;
+    if (teks !== undefined) el.textContent = teks;
+    return el;
+  }
+
+  function buatSvgV41(tag, attrs) {
+    var el = document.createElementNS('http://w3.org', tag);
+    if (attrs) Object.keys(attrs).forEach(function(k) { el.setAttribute(k, attrs[k]); });
+    return el;
+  }
+
+  function hitungStatistik13Posyandu(bulanFilter) {
+    var daftarPos = (dataAll.Posyandu && dataAll.Posyandu.length)
+      ? dataAll.Posyandu
+      : [
+          { Nama_Posyandu: 'ANGGREK', RW: 'RW 001' }, { Nama_Posyandu: 'BOUGENVILLE', RW: 'RW 002' },
+          { Nama_Posyandu: 'CEMPAKA', RW: 'RW 003' }, { Nama_Posyandu: 'DAHLIA', RW: 'RW 004' },
+          { Nama_Posyandu: 'EDELWEIS', RW: 'RW 005' }, { Nama_Posyandu: 'BELIMBING', RW: 'RW 006' },
+          { Nama_Posyandu: 'FLAMBOYAN', RW: 'RW 007' }, { Nama_Posyandu: 'GARDENIA', RW: 'RW 008' },
+          { Nama_Posyandu: 'HIBISCUS', RW: 'RW 009' }, { Nama_Posyandu: 'IRIS', RW: 'RW 010' },
+          { Nama_Posyandu: 'JASMINE', RW: 'RW 011' }, { Nama_Posyandu: 'KENANGA', RW: 'RW 012' },
+          { Nama_Posyandu: 'LILY', RW: 'RW 013' }
+        ];
+
+    var balitaAktif = (dataAll.Balita || new Array()).filter(function(b) {
+      var u = hitungUsiaBulan(b.Tgl_Lahir);
+      return u === null || u < 60;
+    });
+
+    var pelayanan = dataAll.Pelayanan || new Array();
+    var tpkList = dataAll.Pendampingan_TPK || new Array();
+
+    return daftarPos.map(function(p) {
+      var namaP = String(p.Nama_Posyandu || '').trim();
+      var sasaranBalita = balitaAktif.filter(function(b) {
+        return String(b.Posyandu || '').toLowerCase() === namaP.toLowerCase();
+      });
+      var S = sasaranBalita.length;
+
+      // Hitung D (Balita unik yang datang ditimbang pada bulan terpilih / semua)
+      var pelPos = pelayanan.filter(function(pl) {
+        var cocokPos = String(pl.Posyandu || '').toLowerCase() === namaP.toLowerCase();
+        var cocokBln = !bulanFilter || String(pl.Tanggal || '').indexOf(bulanFilter) === 0;
+        var isBalita = sasaranBalita.some(function(b) {
+          return String(b.Nama_Anak || '').toLowerCase() === String(pl.Nama_Sasaran || '').toLowerCase();
+        });
+        return cocokPos && cocokBln && isBalita;
+      });
+
+      var namaUnikHadir = new Object();
+      pelPos.forEach(function(pl) {
+        namaUnikHadir[String(pl.Nama_Sasaran || '').toLowerCase()] = true;
+      });
+      var D = Object.keys(namaUnikHadir).length;
+      var persenDS = S > 0 ? Math.min(100, Math.round((D / S) * 100)) : 0;
+
+      // Hitung Risiko Stunting / Gizi Kurang (dari catatan pelayanan atau TPK)
+      var stuntingSet = new Object();
+      pelPos.forEach(function(pl) {
+        var ket = (String(pl.Catatan || '') + ' ' + String(pl.Jenis_Layanan || '')).toLowerCase();
+        if (ket.indexOf('stunting') > -1 || ket.indexOf('pendek') > -1 || ket.indexOf('gizi kurang') > -1 || ket.indexOf('bgm') > -1 || ket.indexOf('kurus') > -1) {
+          stuntingSet[String(pl.Nama_Sasaran || '').toLowerCase()] = true;
+        }
+      });
+      tpkList.forEach(function(t) {
+        var cocokPos = String(t.Posyandu || '').toLowerCase() === namaP.toLowerCase();
+        var cocokBln = !bulanFilter || String(t.Tanggal_Kunjungan || '').indexOf(bulanFilter) === 0;
+        var ketT = (String(t.Kategori_TPK || '') + ' ' + String(t.Detail_Khusus || '') + ' ' + String(t.Hasil_Pendampingan || '')).toLowerCase();
+        if (cocokPos && cocokBln && (ketT.indexOf('stunting') > -1 || ketT.indexOf('baduta') > -1 || ketT.indexOf('pendek') > -1 || ketT.indexOf('bgm') > -1)) {
+          stuntingSet[String(t.Nama_Sasaran || '').toLowerCase()] = true;
+        }
+      });
+
+      return {
+        posyandu: namaP,
+        rw: p.RW || '-',
+        S: S,
+        D: D,
+        persenDS: persenDS,
+        stunting: Object.keys(stuntingSet).length
+      };
+    });
+  }
+
+  function renderGrafikKelurahan13Posyandu() {
+    var wadah = document.getElementById('wadahGrafikKelurahan13');
+    if (!wadah) return;
+
+    var inpBln = document.getElementById('fltBlnGrafikKel');
+    var blnVal = inpBln ? inpBln.value : '';
+    var hasil = hitungStatistik13Posyandu(blnVal);
+
+    wadah.innerHTML = '';
+
+    // Ringkasan Total Kelurahan
+    var totS = 0, totD = 0, totStunt = 0;
+    hasil.forEach(function(h) { totS += h.S; totD += h.D; totStunt += h.stunting; });
+    var avgDS = totS > 0 ? Math.round((totD / totS) * 100) : 0;
+
+    var kpiRow = buatElV41('div', 'display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:14px;');
+    [
+      ['Total Sasaran Balita (S)', totS + ' Anak', '#eff6ff', '#1d4ed8'],
+      ['Total Balita Hadir (D)', totD + ' Anak', '#f0fdf4', '#15803d'],
+      ['Rata-rata Cakupan D/S', avgDS + '% (Target 80%)', avgDS >= 80 ? '#dcfce7' : '#fef9c3', avgDS >= 80 ? '#166534' : '#a16207'],
+      ['Pantauan Risiko Stunting', totStunt + ' Kasus', '#fef2f2', '#b91c1c']
+    ].forEach(function(k) {
+      var c = buatElV41('div', 'background:' + k[2] + ';border:1px solid ' + k[3] + ';border-radius:10px;padding:10px 12px;');
+      c.appendChild(buatElV41('div', 'font-size:11px;font-weight:700;color:#475569;', k[0]));
+      c.appendChild(buatElV41('div', 'font-size:17px;font-weight:900;color:' + k[3] + ';margin-top:2px;', k[1]));
+      kpiRow.appendChild(c);
+    });
+    wadah.appendChild(kpiRow);
+
+    // === GRAFIK 1: PERBANDINGAN CAKUPAN D/S (%) 13 POSYANDU ===
+    wadah.appendChild(buatElV41('div', 'font-size:13px;font-weight:800;color:#0f172a;margin:8px 0 6px;', '1. Grafik Cakupan Kehadiran Balita (D/S %) per Posyandu (Target Nasional: 80%)'));
+
+    var svgW = 860, svgH = 260;
+    var svg1 = buatSvgV41('svg', { viewBox: '0 0 ' + svgW + ' ' + svgH });
+    svg1.setAttribute('style', 'width:100%;max-height:265px;background:#fff;border:1px solid #cbd5e1;border-radius:10px;margin-bottom:12px;');
+
+    var padL = 45, padB = 55, padT = 22, chartH = svgH - padB - padT, chartW = svgW - padL - 20;
+
+    // Garis horizontal 0% - 100%
+    [0, 20, 40, 60, 80, 100].forEach(function(pct) {
+      var y = padT + chartH - (pct / 100) * chartH;
+      svg1.appendChild(buatSvgV41('line', {
+        x1: padL, y1: y, x2: svgW - 15, y2: y,
+        stroke: pct === 80 ? '#16a34a' : '#e2e8f0',
+        'stroke-width': pct === 80 ? '1.8' : '1',
+        'stroke-dasharray': pct === 80 ? '5,4' : ''
+      }));
+      var t = buatSvgV41('text', { x: padL - 6, y: y + 4, 'text-anchor': 'end', 'font-size': '10', fill: pct === 80 ? '#15803d' : '#64748b', 'font-weight': pct === 80 ? 'bold' : 'normal' });
+      t.textContent = pct + '%';
+      svg1.appendChild(t);
+    });
+
+    var stepW = chartW / Math.max(1, hasil.length);
+    var barW = Math.min(34, stepW * 0.58);
+
+    hasil.forEach(function(h, i) {
+      var cx = padL + i * stepW + stepW / 2;
+      var bH = (h.persenDS / 100) * chartH;
+      var y = padT + chartH - bH;
+      var warnaBar = h.persenDS >= 80 ? '#16a34a' : (h.persenDS >= 60 ? '#eab308' : '#ef4444');
+
+      svg1.appendChild(buatSvgV41('rect', {
+        x: cx - barW / 2, y: y, width: barW, height: Math.max(2, bH),
+        rx: '4', fill: warnaBar
+      }));
+
+      var lblVal = buatSvgV41('text', { x: cx, y: y - 5, 'text-anchor': 'middle', 'font-size': '10', 'font-weight': 'bold', fill: '#0f172a' });
+      lblVal.textContent = h.persenDS + '%';
+      svg1.appendChild(lblVal);
+
+      var lblPos = buatSvgV41('text', { x: cx, y: padT + chartH + 14, 'text-anchor': 'middle', 'font-size': '9', 'font-weight': 'bold', fill: '#1e293b' });
+      lblPos.textContent = h.posyandu.slice(0, 9);
+      svg1.appendChild(lblPos);
+
+      var lblRW = buatSvgV41('text', { x: cx, y: padT + chartH + 26, 'text-anchor': 'middle', 'font-size': '8.5', fill: '#64748b' });
+      lblRW.textContent = h.rw;
+      svg1.appendChild(lblRW);
+    });
+
+    wadah.appendChild(svg1);
+
+    // === GRAFIK 2: PERBANDINGAN RISIKO STUNTING / GIZI KURANG ===
+    wadah.appendChild(buatElV41('div', 'font-size:13px;font-weight:800;color:#0f172a;margin:8px 0 6px;', '2. Grafik Kasus Risiko Stunting / Gizi Kurang & Pendampingan TPK per Posyandu'));
+
+    var maxStunt = Math.max(5, Math.max.apply(null, hasil.map(function(x) { return x.stunting; })));
+    var svg2 = buatSvgV41('svg', { viewBox: '0 0 ' + svgW + ' 220' });
+    svg2.setAttribute('style', 'width:100%;max-height:225px;background:#fff;border:1px solid #cbd5e1;border-radius:10px;margin-bottom:12px;');
+
+    var chartH2 = 220 - padB - padT;
+    for (var g = 0; g <= 5; g++) {
+      var valG = Math.round((maxStunt / 5) * g);
+      var y2 = padT + chartH2 - (g / 5) * chartH2;
+      svg2.appendChild(buatSvgV41('line', { x1: padL, y1: y2, x2: svgW - 15, y2: y2, stroke: '#e2e8f0', 'stroke-width': '1' }));
+      var t2 = buatSvgV41('text', { x: padL - 6, y: y2 + 4, 'text-anchor': 'end', 'font-size': '10', fill: '#64748b' });
+      t2.textContent = valG;
+      svg2.appendChild(t2);
+    }
+
+    hasil.forEach(function(h, i) {
+      var cx = padL + i * stepW + stepW / 2;
+      var bH2 = (h.stunting / maxStunt) * chartH2;
+      var y2 = padT + chartH2 - bH2;
+
+      svg2.appendChild(buatSvgV41('rect', {
+        x: cx - barW / 2, y: y2, width: barW, height: Math.max(2, bH2),
+        rx: '4', fill: h.stunting > 0 ? '#dc2626' : '#94a3b8'
+      }));
+
+      var lblV2 = buatSvgV41('text', { x: cx, y: y2 - 5, 'text-anchor': 'middle', 'font-size': '10', 'font-weight': 'bold', fill: '#0f172a' });
+      lblV2.textContent = h.stunting;
+      svg2.appendChild(lblV2);
+
+      var lblP2 = buatSvgV41('text', { x: cx, y: padT + chartH2 + 14, 'text-anchor': 'middle', 'font-size': '9', 'font-weight': 'bold', fill: '#1e293b' });
+      lblP2.textContent = h.posyandu.slice(0, 9);
+      svg2.appendChild(lblP2);
+
+      var lblR2 = buatSvgV41('text', { x: cx, y: padT + chartH2 + 26, 'text-anchor': 'middle', 'font-size': '8.5', fill: '#64748b' });
 
 
 </body>
