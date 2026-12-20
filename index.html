@@ -2074,6 +2074,503 @@ function keluarAplikasi() {
   };
 </script>
 
+<script>
+  // === PAKET FITUR V34: GRAFIK KMS BALITA + IMPORT EXCEL MASSAL + PENGINGAT WHATSAPP ===
+  function buatElV34(tag, css, teks) {
+    var el = document.createElement(tag);
+    if (css) el.style.cssText = css;
+    if (teks !== undefined) el.textContent = teks;
+    return el;
+  }
+
+  function buatSvgV34(tag, attrs) {
+    var el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    if (attrs) Object.keys(attrs).forEach(function(k) { el.setAttribute(k, attrs[k]); });
+    return el;
+  }
+
+  // 1. GRAFIK PERTUMBUHAN BALITA (KMS DIGITAL WHO/KEMENKES)
+  function bukaGrafikKMSBalita(namaAnak, nikAnak) {
+    var balita = (dataAll.Balita || new Array()).find(function(b) {
+      return String(b.Nama_Anak || '').toLowerCase() === String(namaAnak || '').toLowerCase() &&
+             (!nikAnak || String(b.NIK_Anak || '') === String(nikAnak || ''));
+    }) || { Nama_Anak: namaAnak, NIK_Anak: nikAnak || '-', JK: 'L', Tgl_Lahir: '', Posyandu: '-', RW: '-' };
+
+    var isPerempuan = cekJK(balita.JK, 'P');
+    var usiaSekarang = hitungUsiaBulan(balita.Tgl_Lahir);
+
+    var riwayat = (dataAll.Pelayanan || new Array()).filter(function(p) {
+      return String(p.Nama_Sasaran || '').toLowerCase() === String(balita.Nama_Anak || '').toLowerCase();
+    }).map(function(p) {
+      var mBB = String(p.BB_TB_Tensi || '').match(/(\d+(?:[.,]\d+)?)/);
+      var bb = mBB ? parseFloat(mBB[1].replace(',', '.')) : null;
+      var uBln = usiaSekarang;
+      if (balita.Tgl_Lahir && p.Tanggal) {
+        var d1 = new Date(balita.Tgl_Lahir);
+        var d2 = new Date(p.Tanggal);
+        if (!isNaN(d1) && !isNaN(d2)) {
+          uBln = Math.max(0, Math.min(60, (d2.getFullYear() - d1.getFullYear()) * 12 + (d2.getMonth() - d1.getMonth())));
+        }
+      }
+      return { tgl: p.Tanggal || '-', usia: uBln !== null ? uBln : 0, bb: bb, ket: p.Catatan || p.Jenis_Layanan || '-' };
+    }).filter(function(x) { return x.bb !== null && x.bb > 1 && x.bb < 35; });
+
+    riwayat.sort(function(a, b) { return a.usia - b.usia; });
+
+    var mod = document.getElementById('modalKMSDigital');
+    if (!mod) {
+      mod = buatElV34('div');
+      mod.id = 'modalKMSDigital';
+      mod.className = 'modal-bg no-print';
+      document.body.appendChild(mod);
+    }
+    mod.innerHTML = '';
+
+    var box = buatElV34('div', 'max-width:860px;width:96%;');
+    box.className = 'modal-box';
+
+    var hdr = buatElV34('div', 'display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;border-bottom:1px solid #e2e8f0;padding-bottom:10px;margin-bottom:12px;');
+    hdr.appendChild(buatElV34('h4', 'color:#0369a1;margin:0;', 'Kartu Menuju Sehat (KMS Digital) - ' + (balita.Nama_Anak || '')));
+
+    var bWrap = buatElV34('div', 'display:flex;gap:8px;');
+    var bPrint = buatElV34('button', 'background:#0369a1;color:#fff;', 'Cetak KMS');
+    bPrint.type = 'button'; bPrint.className = 'btn btn-primary';
+    bPrint.onclick = function() {
+      var w = window.open('', '', 'width=900,height=650');
+      var d = w.document;
+      d.open();
+      d.write('<!DOCTYPE html><html><head><title>KMS Digital</title></head><body></body></html>');
+      d.close();
+      var st = d.createElement('style');
+      st.textContent = 'body{font-family:Arial,sans-serif;padding:12px;-webkit-print-color-adjust:exact;print-color-adjust:exact;}table{width:100%;border-collapse:collapse;margin-top:10px;font-size:12px;}th,td{border:1px solid #94a3b8;padding:6px;text-align:center;}';
+      d.head.appendChild(st);
+      d.body.innerHTML = document.getElementById('areaKMSPrint').innerHTML;
+      w.focus();
+      setTimeout(function() { w.print(); }, 350);
+    };
+    var bTutup = buatElV34('button', '', 'Tutup');
+    bTutup.type = 'button'; bTutup.className = 'btn btn-outline';
+    bTutup.onclick = function() { mod.style.display = 'none'; };
+    bWrap.appendChild(bPrint); bWrap.appendChild(bTutup);
+    hdr.appendChild(bWrap);
+    box.appendChild(hdr);
+
+    var areaPrint = buatElV34('div');
+    areaPrint.id = 'areaKMSPrint';
+
+    var warnaUtama = isPerempuan ? '#db2777' : '#0284c7';
+    var warnaMuda = isPerempuan ? '#fce7f3' : '#e0f2fe';
+    var infoCard = buatElV34('div', 'background:' + warnaMuda + ';border:1.5px solid ' + warnaUtama + ';border-radius:10px;padding:10px 14px;margin-bottom:12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px;font-size:12px;');
+    [
+      'Nama Anak: ' + (balita.Nama_Anak || '-'),
+      'NIK: ' + (balita.NIK_Anak || '-'),
+      'Jenis Kelamin: ' + (isPerempuan ? 'Perempuan (Pink)' : 'Laki-laki (Biru)'),
+      'Usia Saat Ini: ' + (usiaSekarang !== null ? usiaSekarang + ' Bulan' : '-'),
+      'Posyandu / RW: ' + (balita.Posyandu || '-') + ' (' + (balita.RW || '-') + ')',
+      'Orang Tua: ' + (balita.Nama_Orang_Tua || '-')
+    ].forEach(function(txt) {
+      var item = buatElV34('div', 'font-weight:700;color:#0f172a;', txt);
+      infoCard.appendChild(item);
+    });
+    areaPrint.appendChild(infoCard);
+
+    var svg = buatSvgV34('svg', { viewBox: '0 0 760 320' });
+    svg.setAttribute('style', 'width:100%;max-height:310px;background:#fff;border:1.5px solid #cbd5e1;border-radius:10px;');
+
+    function xPos(bln) { return 55 + (bln / 60) * 680; }
+    function yPos(kg) { return 280 - (kg / 25) * 250; }
+
+    var titikBln = new Array(0, 6, 12, 24, 36, 48, 60);
+    var m2SD = isPerempuan ? new Array(2.4, 5.7, 7.0, 9.0, 10.8, 12.3, 13.7) : new Array(2.5, 6.4, 7.7, 9.7, 11.3, 12.7, 14.1);
+    var m3SD = isPerempuan ? new Array(2.0, 5.1, 6.3, 8.1, 9.6, 10.9, 12.1)  : new Array(2.1, 5.7, 6.9, 8.6, 10.0, 11.2, 12.4);
+    var p2SD = isPerempuan ? new Array(4.2, 9.3, 11.5, 14.8, 18.1, 21.5, 24.5) : new Array(4.4, 9.8, 12.0, 15.3, 18.3, 21.2, 24.2);
+    var btm  = new Array(1, 3.5, 4.5, 6, 7.2, 8.2, 9);
+
+    function buatPoligonZona(bawah, atas, warnaFill) {
+      var pts = new Array();
+      titikBln.forEach(function(b, i) { pts.push(xPos(b) + ',' + yPos(bawah[i])); });
+      for (var i = titikBln.length - 1; i >= 0; i--) { pts.push(xPos(titikBln[i]) + ',' + yPos(atas[i])); }
+      return buatSvgV34('polygon', { points: pts.join(' '), fill: warnaFill });
+    }
+
+    svg.appendChild(buatPoligonZona(m2SD, p2SD, '#bbf7d0'));
+    svg.appendChild(buatPoligonZona(m3SD, m2SD, '#fef08a'));
+    svg.appendChild(buatPoligonZona(btm, m3SD, '#fecaca'));
+
+    for (var kg = 0; kg <= 25; kg += 5) {
+      svg.appendChild(buatSvgV34('line', { x1: '55', y1: yPos(kg), x2: '735', y2: yPos(kg), stroke: '#cbd5e1', 'stroke-width': '1' }));
+      var tY = buatSvgV34('text', { x: '48', y: yPos(kg) + 4, 'text-anchor': 'end', 'font-size': '10', fill: '#475569' });
+      tY.textContent = kg + ' kg';
+      svg.appendChild(tY);
+    }
+    for (var b = 0; b <= 60; b += 6) {
+      svg.appendChild(buatSvgV34('line', { x1: xPos(b), y1: '30', x2: xPos(b), y2: '280', stroke: '#cbd5e1', 'stroke-width': '1' }));
+      var tX = buatSvgV34('text', { x: xPos(b), y: '298', 'text-anchor': 'middle', 'font-size': '10', fill: '#475569' });
+      tX.textContent = b + ' bln';
+      svg.appendChild(tX);
+    }
+
+    if (riwayat.length > 0) {
+      var linePts = riwayat.map(function(r) { return xPos(r.usia) + ',' + yPos(r.bb); }).join(' ');
+      svg.appendChild(buatSvgV34('polyline', { points: linePts, fill: 'none', stroke: '#1e293b', 'stroke-width': '3' }));
+
+      riwayat.forEach(function(r) {
+        svg.appendChild(buatSvgV34('circle', { cx: xPos(r.usia), cy: yPos(r.bb), r: '5.5', fill: warnaUtama, stroke: '#fff', 'stroke-width': '2' }));
+        var lbl = buatSvgV34('text', { x: xPos(r.usia), y: yPos(r.bb) - 9, 'text-anchor': 'middle', 'font-size': '10', 'font-weight': 'bold', fill: '#0f172a' });
+        lbl.textContent = r.bb + ' kg';
+        svg.appendChild(lbl);
+      });
+    } else {
+      var noDataTxt = buatSvgV34('text', { x: '395', y: '155', 'text-anchor': 'middle', 'font-size': '13', 'font-weight': 'bold', fill: '#334155' });
+      noDataTxt.textContent = 'Belum ada catatan berat badan (BB) pada menu Pendaftaran & Layanan';
+      svg.appendChild(noDataTxt);
+    }
+
+    areaPrint.appendChild(svg);
+
+    var leg = buatElV34('div', 'display:flex;gap:16px;flex-wrap:wrap;font-size:11px;font-weight:700;margin-top:8px;');
+    leg.appendChild(buatElV34('span', 'color:#16a34a;', 'Zona Hijau: Berat Badan Normal'));
+    leg.appendChild(buatElV34('span', 'color:#ca8a04;', 'Zona Kuning: Berat Badan Kurang'));
+    leg.appendChild(buatElV34('span', 'color:#dc2626;', 'Zona Merah (BGM): Risiko Gizi Buruk / Stunting'));
+    areaPrint.appendChild(leg);
+
+    if (riwayat.length > 0) {
+      var tbl = buatElV34('table', 'width:100%;border-collapse:collapse;margin-top:10px;font-size:12px;');
+      var thead = document.createElement('thead');
+      var trH = document.createElement('tr');
+      new Array('No', 'Tanggal', 'Perkiraan Usia', 'Berat Badan', 'Keterangan Layanan').forEach(function(h) {
+        trH.appendChild(buatElV34('th', 'background:#f1f5f9;border:1px solid #cbd5e1;padding:6px;', h));
+      });
+      thead.appendChild(trH);
+      tbl.appendChild(thead);
+
+      var tbody = document.createElement('tbody');
+      riwayat.forEach(function(r, idx) {
+        var tr = document.createElement('tr');
+        new Array(String(idx + 1), r.tgl, r.usia + ' Bln', r.bb + ' kg', r.ket).forEach(function(v) {
+          tr.appendChild(buatElV34('td', 'border:1px solid #cbd5e1;padding:6px;text-align:center;', v));
+        });
+        tbody.appendChild(tr);
+      });
+      tbl.appendChild(tbody);
+      areaPrint.appendChild(tbl);
+    }
+
+    box.appendChild(areaPrint);
+    mod.appendChild(box);
+    mod.style.display = 'flex';
+  }
+
+  // 2. IMPORT DATA MASSAL DARI EXCEL (.XLSX)
+  function bukaModalImportExcel() {
+    if (typeof XLSX === 'undefined') {
+      alert('Pustaka Excel sedang dimuat, pastikan koneksi internet aktif lalu coba lagi.');
+      return;
+    }
+    var mod = document.getElementById('modalImportExcel');
+    if (!mod) {
+      mod = buatElV34('div');
+      mod.id = 'modalImportExcel';
+      mod.className = 'modal-bg no-print';
+
+      var box = buatElV34('div', 'max-width:760px;width:95%;');
+      box.className = 'modal-box';
+
+      var hdr = buatElV34('div', 'display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e2e8f0;padding-bottom:10px;margin-bottom:12px;');
+      hdr.appendChild(buatElV34('h4', 'color:#15803d;margin:0;', 'Import Data Sasaran Massal dari Excel (.xlsx)'));
+      var bClose = buatElV34('button', '', 'Tutup');
+      bClose.type = 'button'; bClose.className = 'btn btn-outline';
+      bClose.onclick = function() { mod.style.display = 'none'; };
+      hdr.appendChild(bClose);
+      box.appendChild(hdr);
+
+      var info = buatElV34('div', 'background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:10px;font-size:12px;color:#166534;margin-bottom:12px;',
+        'Langkah: (1) Pilih jenis sasaran lalu klik Download Template Excel agar nama kolom sesuai. (2) Isi data warga di file Excel tersebut lalu unggah kembali di langkah ke-2.');
+      box.appendChild(info);
+
+      var grid = buatElV34('div', 'display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-bottom:12px;');
+      var d1 = buatElV34('div');
+      d1.appendChild(buatElV34('label', 'margin-top:0;', '1. Target Data Sasaran'));
+      var selT = buatElV34('select'); selT.id = 'pilTargetImport';
+      var listOpsi = new Array();
+      listOpsi.push(new Array('Balita', 'Data Balita'));
+      listOpsi.push(new Array('Ibu_Hamil', 'Data Ibu Hamil'));
+      listOpsi.push(new Array('Ibu_Menyusui', 'Data Ibu Menyusui'));
+      listOpsi.push(new Array('Lansia', 'Data Lansia'));
+      listOpsi.forEach(function(o) {
+        var op = document.createElement('option'); op.value = o[0]; op.textContent = o[1]; selT.appendChild(op);
+      });
+      d1.appendChild(selT);
+
+      var d2 = buatElV34('div');
+      d2.appendChild(buatElV34('label', 'margin-top:0;', 'Unduh Format Kolom Excel'));
+      var bTpl = buatElV34('button', 'width:100%;', 'Download Template Excel');
+      bTpl.type = 'button'; bTpl.className = 'btn btn-outline';
+      bTpl.onclick = unduhTemplateImportExcel;
+      d2.appendChild(bTpl);
+
+      grid.appendChild(d1); grid.appendChild(d2);
+      box.appendChild(grid);
+
+      box.appendChild(buatElV34('label', '', '2. Pilih File Excel (.xlsx / .xls) yang Sudah Diisi'));
+      var inpF = document.createElement('input');
+      inpF.type = 'file'; inpF.id = 'fileImportExcel'; inpF.accept = '.xlsx,.xls';
+      inpF.onchange = function() { previewFileImportExcel(this); };
+      box.appendChild(inpF);
+
+      var prev = buatElV34('div', 'margin-top:12px;max-height:240px;overflow:auto;font-size:12px;');
+      prev.id = 'previewHasilImport';
+      box.appendChild(prev);
+
+      var foot = buatElV34('div', 'display:flex;justify-content:flex-end;gap:8px;margin-top:14px;');
+      var bSave = buatElV34('button', 'background:#15803d;color:#fff;display:none;', 'Simpan Semua ke Database');
+      bSave.id = 'btnEksekusiImport'; bSave.type = 'button'; bSave.className = 'btn btn-primary';
+      bSave.onclick = prosesKirimImportExcel;
+      foot.appendChild(bSave);
+      box.appendChild(foot);
+
+      mod.appendChild(box);
+      document.body.appendChild(mod);
+    }
+
+    window._barisImportSiap = new Array();
+    document.getElementById('previewHasilImport').innerHTML = '';
+    document.getElementById('btnEksekusiImport').style.display = 'none';
+    mod.style.display = 'flex';
+  }
+
+  function unduhTemplateImportExcel() {
+    var target = document.getElementById('pilTargetImport').value;
+    var posDef = (userAktif && userAktif.posyandu && userAktif.posyandu !== 'SEMUA') ? userAktif.posyandu : 'BELIMBING';
+    var contoh = new Array();
+    if (target === 'Balita') contoh.push({ NIK_Anak: '3276010101240001', Nama_Anak: 'Contoh Nama Anak', JK: 'L', Tgl_Lahir: '2024-01-15', Nama_Orang_Tua: 'Nama Ibu', Posyandu: posDef, RW: 'RW 006' });
+    else if (target === 'Ibu_Hamil') contoh.push({ NIK: '3276015005950001', Nama_Ibu: 'Contoh Nama Ibu Hamil', Usia_Kehamilan_Minggu: 20, HPL: '2026-10-15', Posyandu: posDef, RW: 'RW 006' });
+    else if (target === 'Ibu_Menyusui') contoh.push({ NIK: '3276015005950002', Nama_Ibu: 'Contoh Nama Busui', Nama_Bayi: 'Nama Bayi', Tgl_Lahir_Bayi: '2026-01-10', Posyandu: posDef, RW: 'RW 006' });
+    else contoh.push({ NIK: '3276010101600001', Nama_Lansia: 'Contoh Nama Lansia', Umur: 65, JK: 'P', Riwayat_Kesehatan: 'Sehat', Posyandu: posDef, RW: 'RW 006' });
+
+    var wb = XLSX.utils.book_new();
+    var ws = XLSX.utils.json_to_sheet(contoh);
+    XLSX.utils.book_append_sheet(wb, ws, target);
+    XLSX.writeFile(wb, 'Template_Import_' + target + '_PondokJaya.xlsx');
+  }
+
+  function previewFileImportExcel(input) {
+    if (!input.files || !input.files[0]) return;
+    var reader = new FileReader();
+    reader.onload = function(e) {
+      var wb = XLSX.read(e.target.result, { type: 'array' });
+      var sheet = wb.Sheets[wb.SheetNames[0]];
+      var json = XLSX.utils.sheet_to_json(sheet, { defval: '' });
+      window._barisImportSiap = json;
+      var boxPrev = document.getElementById('previewHasilImport');
+      var btnSave = document.getElementById('btnEksekusiImport');
+      boxPrev.innerHTML = '';
+      if (!json.length) {
+        boxPrev.appendChild(buatElV34('p', 'color:#dc2626;font-weight:700;', 'File Excel kosong atau format tidak terbaca.'));
+        btnSave.style.display = 'none';
+        return;
+      }
+      boxPrev.appendChild(buatElV34('p', 'font-weight:700;color:#15803d;', 'Ditemukan ' + json.length + ' baris data siap diimpor:'));
+      var keys = Object.keys(json[0]);
+      var tbl = buatElV34('table', 'width:100%;border-collapse:collapse;font-size:11px;');
+      var trH = document.createElement('tr');
+      keys.forEach(function(k) { trH.appendChild(buatElV34('th', 'border:1px solid #cbd5e1;padding:4px;background:#f1f5f9;', k)); });
+      tbl.appendChild(trH);
+      json.slice(0, 10).forEach(function(r) {
+        var tr = document.createElement('tr');
+        keys.forEach(function(k) { tr.appendChild(buatElV34('td', 'border:1px solid #cbd5e1;padding:4px;', String(r[k]))); });
+        tbl.appendChild(tr);
+      });
+      boxPrev.appendChild(tbl);
+      btnSave.style.display = 'inline-block';
+    };
+    reader.readAsArrayBuffer(input.files[0]);
+  }
+
+  async function prosesKirimImportExcel() {
+    var target = document.getElementById('pilTargetImport').value;
+    var rows = window._barisImportSiap || new Array();
+    if (!rows.length) return;
+    var btn = document.getElementById('btnEksekusiImport');
+    btn.disabled = true;
+    var sukses = 0;
+
+    for (var i = 0; i < rows.length; i++) {
+      btn.textContent = 'Menyimpan ' + (i + 1) + ' / ' + rows.length + '...';
+      var item = Object.assign({}, rows[i]);
+      if (target === 'Balita' && !item.ID_Balita) item.ID_Balita = 'BAL-' + Date.now().toString().slice(-5) + '-' + (i + 1);
+      if (target === 'Ibu_Hamil' && !item.ID_Bumil) item.ID_Bumil = 'BML-' + Date.now().toString().slice(-5) + '-' + (i + 1);
+      if (target === 'Ibu_Menyusui' && !item.ID_Busui) item.ID_Busui = 'BSI-' + Date.now().toString().slice(-5) + '-' + (i + 1);
+      if (target === 'Lansia' && !item.ID_Lansia) item.ID_Lansia = 'LNS-' + Date.now().toString().slice(-5) + '-' + (i + 1);
+      try {
+        await kirimAPI({ action: 'add', sheet: target, data: item });
+        sukses++;
+      } catch (err) {}
+    }
+
+    btn.disabled = false;
+    btn.textContent = 'Simpan Semua ke Database';
+    alert('Selesai! ' + sukses + ' dari ' + rows.length + ' data berhasil diimpor.');
+    document.getElementById('modalImportExcel').style.display = 'none';
+    if (typeof muatSemuaData === 'function') muatSemuaData();
+  }
+
+  // 3. TOMBOL KIRIM PENGINGAT JADWAL POSYANDU VIA WHATSAPP
+  function bukaModalPengingatWA() {
+    var mod = document.getElementById('modalPengingatWA');
+    if (!mod) {
+      mod = buatElV34('div');
+      mod.id = 'modalPengingatWA';
+      mod.className = 'modal-bg no-print';
+
+      var box = buatElV34('div', 'max-width:620px;width:95%;');
+      box.className = 'modal-box';
+
+      var hdr = buatElV34('div', 'display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e2e8f0;padding-bottom:10px;margin-bottom:12px;');
+      hdr.appendChild(buatElV34('h4', 'color:#15803d;margin:0;', 'Kirim Pengingat Jadwal Posyandu via WhatsApp'));
+      var bClose = buatElV34('button', '', 'Tutup');
+      bClose.type = 'button'; bClose.className = 'btn btn-outline';
+      bClose.onclick = function() { mod.style.display = 'none'; };
+      hdr.appendChild(bClose);
+      box.appendChild(hdr);
+
+      var grid = buatElV34('div', 'display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-bottom:10px;');
+      var d1 = buatElV34('div');
+      d1.appendChild(buatElV34('label', 'margin-top:0;', 'Pilih Jadwal Kegiatan'));
+      var selJ = buatElV34('select'); selJ.id = 'pilJadwalWA'; selJ.onchange = susunPesanWA;
+      d1.appendChild(selJ);
+
+      var d2 = buatElV34('div');
+      d2.appendChild(buatElV34('label', 'margin-top:0;', 'Nomor WA Tujuan (Kosongkan jika ke Grup)'));
+      var inpHP = buatElV34('input'); inpHP.id = 'noTujuanWA'; inpHP.placeholder = 'Contoh: 081234567890';
+      d2.appendChild(inpHP);
+
+      grid.appendChild(d1); grid.appendChild(d2);
+      box.appendChild(grid);
+
+      box.appendChild(buatElV34('label', '', 'Isi Pesan Undangan / Pengingat'));
+      var ta = buatElV34('textarea', 'height:175px;font-size:12px;line-height:1.5;');
+      ta.id = 'teksPesanWA';
+      box.appendChild(ta);
+
+      var foot = buatElV34('div', 'display:flex;justify-content:flex-end;gap:8px;margin-top:12px;');
+      var bCopy = buatElV34('button', '', 'Salin Pesan');
+      bCopy.type = 'button'; bCopy.className = 'btn btn-outline'; bCopy.onclick = salinTeksWA;
+      var bSend = buatElV34('button', 'background:#16a34a;color:#fff;', 'Buka & Kirim ke WhatsApp');
+      bSend.type = 'button'; bSend.className = 'btn btn-primary'; bSend.onclick = kirimKeWhatsApp;
+      foot.appendChild(bCopy); foot.appendChild(bSend);
+      box.appendChild(foot);
+
+      mod.appendChild(box);
+      document.body.appendChild(mod);
+    }
+
+    var selJ = document.getElementById('pilJadwalWA');
+    selJ.innerHTML = '';
+    var jadwals = dataAll.Jadwal || new Array();
+    if (jadwals.length) {
+      jadwals.forEach(function(j, idx) {
+        var op = document.createElement('option');
+        op.value = String(idx);
+        op.textContent = (j.Posyandu || '') + ' - ' + (j.Tanggal || '') + ' (' + (j.Kegiatan || '') + ')';
+        selJ.appendChild(op);
+      });
+    } else {
+      var opDef = document.createElement('option');
+      opDef.value = '';
+      opDef.textContent = '-- Jadwal Posyandu Rutin --';
+      selJ.appendChild(opDef);
+    }
+
+    susunPesanWA();
+    mod.style.display = 'flex';
+  }
+
+  function susunPesanWA() {
+    var idx = document.getElementById('pilJadwalWA').value;
+    var j = (idx !== '' && dataAll.Jadwal) ? dataAll.Jadwal[idx] : null;
+    var pos = j ? j.Posyandu : ((userAktif && userAktif.posyandu !== 'SEMUA') ? userAktif.posyandu : 'Posyandu Kel. Pondok Jaya');
+    var tgl = j ? j.Tanggal : 'Sesuai Jadwal Bulan Ini';
+    var jam = j ? (j.Waktu || '08.00 - 11.00 WIB') : '08.00 - 11.00 WIB';
+    var lok = j ? (j.Lokasi || 'Balai Warga / Posyandu RW') : 'Balai Warga / Posyandu RW';
+    var keg = j ? (j.Kegiatan || 'Penimbangan Balita, Pemeriksaan Ibu Hamil, Remaja & Lansia (ILP)') : 'Pelayanan Kesehatan ILP Siklus Hidup';
+
+    var pesan =
+      'Assalamu\'alaikum Wr. Wb. / Salam Sehat Warga Kel. Pondok Jaya,\n\n' +
+      'Mengingatkan jadwal pelayanan kesehatan *' + pos + '*:\n' +
+      '- *Hari/Tanggal:* ' + tgl + '\n' +
+      '- *Waktu:* ' + jam + '\n' +
+      '- *Tempat:* ' + lok + '\n' +
+      '- *Kegiatan:* ' + keg + '\n\n' +
+      'Mohon membawa *Buku KIA / Kartu Layanan Posyandu & Fotokopi KK/KTP*.\n' +
+      'Terima kasih atas kehadiran dan partisipasinya.\n\n' +
+      '*Kader ' + pos + ' - Kel. Pondok Jaya, Kec. Cipayung, Kota Depok*';
+
+    document.getElementById('teksPesanWA').value = pesan;
+  }
+
+  function salinTeksWA() {
+    var ta = document.getElementById('teksPesanWA');
+    ta.select();
+    document.execCommand('copy');
+    alert('Pesan pengingat berhasil disalin! Silakan tempel di grup WhatsApp warga.');
+  }
+
+  function kirimKeWhatsApp() {
+    var teks = encodeURIComponent(document.getElementById('teksPesanWA').value);
+    var hp = String(document.getElementById('noTujuanWA').value || '').replace(/[^0-9]/g, '');
+    if (hp.indexOf('0') === 0) hp = '62' + hp.slice(1);
+    var hostWA = 'https://whatsapp.com';
+    var url = hp ? ('https://' + hostWA + '/send?phone=' + hp + '&text=' + teks) : ('https://' + hostWA + '/send?text=' + teks);
+    window.open(url, '_blank');
+  }
+
+  // === PASANG OTOMATIS TOMBOL-TOMBOL V34 KE HALAMAN MENU ===
+  (function pasangFiturV34() {
+    var secSas = document.getElementById('sec-sasaran');
+    if (secSas && !document.getElementById('btnImportExcelSasaran')) {
+      var hdrSas = secSas.querySelector('#lblSasaran').parentElement;
+      var btnImp = buatElV34('button', 'background:#15803d;color:#fff;', 'Import Excel Massal');
+      btnImp.id = 'btnImportExcelSasaran'; btnImp.type = 'button'; btnImp.className = 'btn';
+      btnImp.onclick = bukaModalImportExcel;
+      hdrSas.querySelector('div').insertBefore(btnImp, hdrSas.querySelector('button'));
+    }
+
+    var secJad = document.getElementById('sec-jadwal');
+    if (secJad && !document.getElementById('btnWAJadwal')) {
+      var hdrJad = secJad.querySelector('h4').parentElement;
+      var wrapJ = buatElV34('div', 'display:flex;gap:8px;flex-wrap:wrap;');
+      var btnAddJ = hdrJad.querySelector('button');
+      var btnWA = buatElV34('button', 'background:#16a34a;color:#fff;', 'Kirim Pengingat WA');
+      btnWA.id = 'btnWAJadwal'; btnWA.type = 'button'; btnWA.className = 'btn';
+      btnWA.onclick = bukaModalPengingatWA;
+      wrapJ.appendChild(btnWA);
+      wrapJ.appendChild(btnAddJ);
+      hdrJad.appendChild(wrapJ);
+    }
+
+    var tblSas = document.getElementById('tblSasaran');
+    if (tblSas) {
+      var obs = new MutationObserver(function() {
+        if (typeof sasaranAktif !== 'undefined' && sasaranAktif === 'Balita') {
+          var trs = tblSas.querySelectorAll('tbody tr');
+          trs.forEach(function(tr) {
+            var tdAksi = tr.querySelector('td:last-child');
+            if (tdAksi && !tdAksi.querySelector('.btn-kms-balita') && tr.children.length > 3) {
+              var nama = tr.children[2] ? tr.children[2].textContent.trim() : '';
+              var nik = tr.children[1] ? tr.children[1].textContent.trim() : '';
+              var bKms = buatElV34('button', 'background:#0284c7;color:#fff;padding:4px 8px;font-size:11px;margin-right:4px;', 'Grafik KMS');
+              bKms.type = 'button'; bKms.className = 'btn btn-kms-balita';
+              bKms.onclick = function() { bukaGrafikKMSBalita(nama, nik); };
+              tdAksi.insertBefore(bKms, tdAksi.firstChild);
+            }
+          });
+        }
+      });
+      obs.observe(tblSas, { childList: true, subtree: true });
+    }
+  })();
+</script>
 
 
 
