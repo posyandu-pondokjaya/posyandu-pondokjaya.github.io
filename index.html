@@ -90,6 +90,12 @@
 
 
   </style>
+  <script src="https://sheetjs.com"></script>
+<style>
+  .btn-excel { background: #15803d !important; color: #fff !important; }
+  .btn-excel:hover { background: #166534 !important; }
+</style>
+
 </head>
 <body>
 
@@ -1374,6 +1380,172 @@ function keluarAplikasi() {
       ab.style.setProperty('display', 'none', 'important');
     }
   })();
+<script>
+  function bersihkanBarisExcel(arr) {
+    if (!arr || !arr.length) return [];
+    return arr.map(function(row) {
+      var obj = {};
+      Object.keys(row).forEach(function(k) {
+        if (k !== '_rowIndex') obj[k.replace(/_/g, ' ')] = row[k];
+      });
+      return obj;
+    });
+  }
+
+  function buatDataRekap() {
+    var balitaAktif = (dataAll.Balita || []).filter(function(x) {
+      var u = hitungUsiaBulan(x.Tgl_Lahir);
+      return u === null || u < 60;
+    });
+    return (dataAll.Posyandu || []).map(function(p, idx) {
+      var posBal = balitaAktif.filter(function(x) { return x.Posyandu === p.Nama_Posyandu; });
+      var posLan = (dataAll.Lansia || []).filter(function(x) { return x.Posyandu === p.Nama_Posyandu; });
+      return {
+        'No': idx + 1,
+        'Posyandu': p.Nama_Posyandu,
+        'Ketua': p.Ketua_Posyandu,
+        'RW': p.RW,
+        'Balita (L)': posBal.filter(function(x) { return cekJK(x.JK, 'L'); }).length,
+        'Balita (P)': posBal.filter(function(x) { return cekJK(x.JK, 'P'); }).length,
+        'Ibu Hamil': (dataAll.Ibu_Hamil || []).filter(function(x) { return x.Posyandu === p.Nama_Posyandu; }).length,
+        'Ibu Menyusui': (dataAll.Ibu_Menyusui || []).filter(function(x) { return x.Posyandu === p.Nama_Posyandu; }).length,
+        'Lansia (L)': posLan.filter(function(x) { return cekJK(x.JK, 'L'); }).length,
+        'Lansia (P)': posLan.filter(function(x) { return cekJK(x.JK, 'P'); }).length,
+        'Total Kunjungan': (dataAll.Pelayanan || []).filter(function(x) { return x.Posyandu === p.Nama_Posyandu; }).length
+      };
+    });
+  }
+
+  function exportExcelMenu(jenis) {
+    if (typeof XLSX === 'undefined') {
+      alert('Pustaka Excel sedang dimuat, pastikan koneksi internet aktif lalu coba lagi.');
+      return;
+    }
+    var rows = [];
+    var namaSheet = jenis;
+    var tgl = new Date().toISOString().split('T')[0];
+
+    if (jenis === 'Posyandu') rows = bersihkanBarisExcel(dataAll.Posyandu);
+    else if (jenis === 'Kader') rows = bersihkanBarisExcel(dataAll.Kader);
+    else if (jenis === 'Sasaran') {
+      namaSheet = sasaranAktif;
+      rows = (dataAll[sasaranAktif] || []).map(function(row) {
+        var obj = {};
+        Object.keys(row).forEach(function(k) {
+          if (k !== '_rowIndex') obj[k.replace(/_/g, ' ')] = row[k];
+        });
+        if (sasaranAktif === 'Balita') {
+          var bln = hitungUsiaBulan(row.Tgl_Lahir);
+          obj['Usia (Bulan)'] = bln !== null ? bln : '-';
+          obj['Status'] = bln === null ? 'Tgl Lahir Tdk Valid' : (bln >= 60 ? 'LULUS' : 'Aktif');
+        }
+        return obj;
+      });
+    }
+    else if (jenis === 'Jadwal') rows = bersihkanBarisExcel(dataAll.Jadwal);
+    else if (jenis === 'Pelayanan' || jenis === 'Monitoring') rows = bersihkanBarisExcel(dataAll.Pelayanan);
+    else if (jenis === 'Laporan') rows = buatDataRekap();
+    else if (jenis === 'TPK') {
+      var pos = document.getElementById('fltPosTPK') ? document.getElementById('fltPosTPK').value : 'SEMUA';
+      var bln = document.getElementById('fltBlnTPK') ? document.getElementById('fltBlnTPK').value : '';
+      var filtered = (dataAll.Pendampingan_TPK || []).filter(function(r) {
+        var cPos = pos === 'SEMUA' || r.Posyandu === pos;
+        var cBln = !bln || String(r.Tanggal_Kunjungan).indexOf(bln) === 0;
+        var cKat = regTPKAktif === 'SEMUA' || r.Kategori_TPK === regTPKAktif;
+        return cPos && cBln && cKat;
+      });
+      namaSheet = 'TPK_' + regTPKAktif;
+      rows = bersihkanBarisExcel(filtered);
+    }
+
+    if (!rows || rows.length === 0) {
+      alert('Belum ada data pada menu ini untuk diunduh ke Excel.');
+      return;
+    }
+
+    var wb = XLSX.utils.book_new();
+    var ws = XLSX.utils.json_to_sheet(rows);
+    XLSX.utils.book_append_sheet(wb, ws, namaSheet.substring(0, 31));
+    XLSX.writeFile(wb, 'Data_' + namaSheet + '_PondokJaya_' + tgl + '.xlsx');
+  }
+
+  function exportSemuaExcel() {
+    if (typeof XLSX === 'undefined') {
+      alert('Pustaka Excel sedang dimuat, pastikan koneksi internet aktif lalu coba lagi.');
+      return;
+    }
+    var wb = XLSX.utils.book_new();
+    var tgl = new Date().toISOString().split('T')[0];
+
+    var daftarSheet = [
+      { nama: 'Posyandu', data: bersihkanBarisExcel(dataAll.Posyandu) },
+      { nama: 'Kader', data: bersihkanBarisExcel(dataAll.Kader) },
+      { nama: 'Balita', data: (dataAll.Balita || []).map(function(row) {
+          var obj = {};
+          Object.keys(row).forEach(function(k) { if (k !== '_rowIndex') obj[k.replace(/_/g, ' ')] = row[k]; });
+          var bln = hitungUsiaBulan(row.Tgl_Lahir);
+          obj['Usia (Bulan)'] = bln !== null ? bln : '-';
+          obj['Status'] = bln === null ? 'Tgl Lahir Tdk Valid' : (bln >= 60 ? 'LULUS' : 'Aktif');
+          return obj;
+        })
+      },
+      { nama: 'Ibu_Hamil', data: bersihkanBarisExcel(dataAll.Ibu_Hamil) },
+      { nama: 'Ibu_Menyusui', data: bersihkanBarisExcel(dataAll.Ibu_Menyusui) },
+      { nama: 'Lansia', data: bersihkanBarisExcel(dataAll.Lansia) },
+      { nama: 'Data_KK', data: bersihkanBarisExcel(dataAll.Keluarga) },
+      { nama: 'Jadwal', data: bersihkanBarisExcel(dataAll.Jadwal) },
+      { nama: 'Pelayanan', data: bersihkanBarisExcel(dataAll.Pelayanan) },
+      { nama: 'Pendampingan_TPK', data: bersihkanBarisExcel(dataAll.Pendampingan_TPK) },
+      { nama: 'Rekapitulasi', data: buatDataRekap() }
+    ];
+
+    daftarSheet.forEach(function(item) {
+      var isi = (item.data && item.data.length > 0) ? item.data : [{ Keterangan: 'Belum ada data' }];
+      var ws = XLSX.utils.json_to_sheet(isi);
+      XLSX.utils.book_append_sheet(wb, ws, item.nama.substring(0, 31));
+    });
+
+    var wil = (userAktif && userAktif.posyandu) ? userAktif.posyandu.replace(/\s+/g, '_') : 'PondokJaya';
+    XLSX.writeFile(wb, 'Backup_Lengkap_Posyandu_' + wil + '_' + tgl + '.xlsx');
+  }
+
+  // Otomatis memunculkan tombol Excel di Topbar & semua halaman menu
+  (function pasangTombolExcelOtomatis() {
+    var topRight = document.querySelector('.topbar > div:last-child');
+    if (topRight && !document.getElementById('btnExcelAll')) {
+      var btnAll = document.createElement('button');
+      btnAll.id = 'btnExcelAll';
+      btnAll.className = 'btn btn-excel';
+      btnAll.style.marginRight = '6px';
+      btnAll.innerHTML = '&#128229; Unduh Semua Excel';
+      btnAll.onclick = exportSemuaExcel;
+      topRight.insertBefore(btnAll, topRight.querySelector('button'));
+    }
+
+    var mapMenu = [
+      { id: 'sec-posyandu', jenis: 'Posyandu' },
+      { id: 'sec-kader', jenis: 'Kader' },
+      { id: 'sec-sasaran', jenis: 'Sasaran' },
+      { id: 'sec-jadwal', jenis: 'Jadwal' },
+      { id: 'sec-pelayanan', jenis: 'Pelayanan' },
+      { id: 'sec-monitoring', jenis: 'Monitoring' },
+      { id: 'sec-laporan', jenis: 'Laporan' },
+      { id: 'sec-tpk', jenis: 'TPK' }
+    ];
+
+    mapMenu.forEach(function(m) {
+      var sec = document.getElementById(m.id);
+      if (!sec) return;
+      var card = sec.querySelector('.card');
+      if (!card || card.querySelector('.btn-excel-menu')) return;
+      var bar = document.createElement('div');
+      bar.className = 'no-print';
+      bar.style.cssText = 'display:flex; justify-content:flex-end; margin-bottom:10px;';
+      bar.innerHTML = '<button type="button" class="btn btn-excel btn-excel-menu" onclick="exportExcelMenu(\'' + m.jenis + '\')">&#128229; Export Excel (' + m.jenis + ')</button>';
+      card.insertBefore(bar, card.firstChild);
+    });
+  })();
+</script>
 
 
 </script>
